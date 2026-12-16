@@ -75,7 +75,7 @@ export default function Home() {
                 Smart. Easy. <span className="text-primary">Electric</span>
               </h1>
               <p className="text-xl md:text-2xl text-muted-foreground mb-8">
-                Find your perfect electric vehicle from 54,000+ listings. Compare specs, get finance quotes, and reserve with confidence.
+                Find your next car from thousands of listings from UK dealers. Compare specs, see what you can afford, then book a viewing or ask Rebecca.
               </p>
               <div className="flex flex-col sm:flex-row gap-4">
                 <Button asChild size="lg" className="text-lg">
@@ -402,9 +402,9 @@ export default function Home() {
                 <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
                   <Car className="w-8 h-8 text-primary" />
                 </div>
-                <h3 className="text-xl font-semibold mb-2">54,000+ EVs & Hybrids</h3>
+                <h3 className="text-xl font-semibold mb-2">Thousands of cars</h3>
                 <p className="text-muted-foreground">
-                  Largest selection of electric and hybrid vehicles in the UK
+                  The same cars as the EVEEVO app, updated every couple of hours
                 </p>
               </div>
 

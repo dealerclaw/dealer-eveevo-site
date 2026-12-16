@@ -87,6 +87,7 @@ function Router() {
         <Route path="/sign-up" component={SignUpWithRole} />
         <Route path="/sign-up/:rest*" component={SignUpWithRole} />
         <Route path="/browse" component={Browse} />
+        <Route path="/cars" component={Browse} />
         <Route path="/dealerclaw-cars" component={DealerClawCars} />
         <Route path="/for-dealers" component={ForDealers} />
         <Route path="/autoswipe" component={AutoSwipe} />

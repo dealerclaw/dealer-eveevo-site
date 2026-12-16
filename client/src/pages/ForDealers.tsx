@@ -128,7 +128,7 @@ export default function ForDealers() {
           <div className="container max-w-4xl">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               {[
-                { value: "54,000+", label: "Vehicles on EVEEVO" },
+                { value: "14,000+", label: "Cars on EVEEVO" },
                 { value: "AI-powered", label: "Stock profiles" },
                 { value: "Multi-channel", label: "Social distribution" },
                 { value: "Real-time", label: "Lead delivery" },

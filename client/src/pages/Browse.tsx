@@ -320,7 +320,7 @@ export default function Browse() {
           <div className="mb-8">
             <h1 className="text-4xl font-bold mb-2">Browse Electric & Hybrid Vehicles</h1>
             <p className="text-xl text-muted-foreground">
-              Explore our collection of {cars?.length || 0} electric and hybrid vehicles from 54,000+ listings
+              Thousands of cars from UK dealers, the same as in the EVEEVO app
             </p>
           </div>
           
