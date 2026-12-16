@@ -360,9 +360,9 @@ export default function CarDetail() {
             <div className="lg:col-span-1 space-y-6">
               <Card className="sticky top-8">
                 <CardHeader>
-                  <CardTitle>Reserve This Vehicle</CardTitle>
+                  <CardTitle>Interested in this car?</CardTitle>
                   <CardDescription>
-                    Secure your test drive and get priority access
+                    See what you can afford, then book a viewing
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">

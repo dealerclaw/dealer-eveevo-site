@@ -43,7 +43,7 @@ export default function SignUpWithRole() {
   // Step 1 — Role selection screen
   if (!selectedRole) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-blue-50 px-4 py-12">
+      <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
         <div className="w-full max-w-4xl">
           <div className="text-center mb-12">
             <img src="/eveevo-logo.png" alt="EVEEVO" className="h-10 mx-auto mb-6" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
@@ -58,8 +58,8 @@ export default function SignUpWithRole() {
               onClick={() => setSelectedRole('consumer')}
             >
               <CardHeader className="text-center">
-                <div className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
-                  <User className="w-8 h-8 text-blue-600" />
+                <div className="mx-auto w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
+                  <User className="w-8 h-8 text-[#5C927A]" />
                 </div>
                 <CardTitle className="text-2xl">I'm a Consumer</CardTitle>
                 <CardDescription className="text-base">
@@ -78,7 +78,7 @@ export default function SignUpWithRole() {
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
-                    Reserve vehicles and manage your favourites
+                    Save cars and manage your favourites
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
@@ -142,7 +142,7 @@ export default function SignUpWithRole() {
 
   // Step 2 — Clerk sign-up form (role already chosen)
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-50 to-blue-50 px-4 py-12">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-md">
         {/* Back button — subtle, at the top */}
         <button
@@ -154,10 +154,10 @@ export default function SignUpWithRole() {
         </button>
 
         <div className="text-center mb-6">
-          <div className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-3 ${selectedRole === 'dealer' ? 'bg-secondary' : 'bg-blue-100'}`}>
+          <div className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-3 ${selectedRole === 'dealer' ? 'bg-secondary' : 'bg-secondary'}`}>
             {selectedRole === 'dealer'
               ? <Store className="w-6 h-6 text-[#5C927A]" />
-              : <User className="w-6 h-6 text-blue-600" />
+              : <User className="w-6 h-6 text-[#5C927A]" />
             }
           </div>
           <h1 className="text-2xl font-bold text-gray-900">
