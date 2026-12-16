@@ -37,7 +37,7 @@ export default function Header() {
           <img 
             src="/eveevo-logo.png"
             alt="EVEEVO Logo" 
-            className="h-6 w-auto"
+            className="h-9 w-auto"
           />
         </Link>
 
