@@ -23,7 +23,7 @@ export default function Footer() {
             <ul className="space-y-2 text-sm">
               <li><Link href="/browse" className="hover:text-white transition-colors">Electric Cars</Link></li>
               <li><Link href="/browse?fuelType=Hybrid" className="hover:text-white transition-colors">Hybrid Cars</Link></li>
-              <li><Link href="/dealerclaw-cars" className="hover:text-white transition-colors">DealerClaw Cars</Link></li>
+              <li><Link href="/dealerclaw-cars" className="hover:text-white transition-colors">Petrol &amp; Diesel</Link></li>
               <li><Link href="/lifestyle-search" className="hover:text-white transition-colors">Lifestyle Search</Link></li>
               <li><Link href="/compare" className="hover:text-white transition-colors">Compare Running Costs</Link></li>
             </ul>
@@ -33,7 +33,6 @@ export default function Footer() {
           <div>
             <h3 className="font-semibold text-white text-sm mb-3">Tools</h3>
             <ul className="space-y-2 text-sm">
-              <li><Link href="/autoswipe" className="hover:text-white transition-colors">AutoSwipe</Link></li>
               <li><Link href="/finance" className="hover:text-white transition-colors">Finance Calculator</Link></li>
               <li><Link href="/ev-specs/1" className="hover:text-white transition-colors">EV Specs</Link></li>
             </ul>
@@ -53,7 +52,7 @@ export default function Footer() {
 
         <div className="border-t border-white/10 mt-8 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/40">
           <p>© {new Date().getFullYear()} EVEEVO. All rights reserved.</p>
-          <p>DealerClaw Cars are dealer-promoted stock and are not part of EVEEVO's core electric car recommendations.</p>
+          <p>Petrol &amp; Diesel cars are dealer stock for buyers not ready for electric yet, and are not part of EVEEVO's core electric car recommendations.</p>
         </div>
       </div>
     </footer>

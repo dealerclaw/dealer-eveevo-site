@@ -146,7 +146,7 @@ export default function DealerClawCars() {
         <section className="bg-[#1a1a2e] text-white py-16">
           <div className="container max-w-4xl">
             <div className="flex items-center gap-2 mb-4">
-              <span className="bg-white/10 border border-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">DealerClaw Cars</span>
+              <span className="bg-white/10 border border-white/20 text-white text-xs font-bold px-3 py-1 rounded-full">Petrol &amp; Diesel</span>
               <span className="text-white/60 text-xs">Dealer-promoted stock</span>
             </div>
             <h1 className="text-4xl md:text-5xl font-bold mb-4 leading-tight">
@@ -157,7 +157,7 @@ export default function DealerClawCars() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Button size="lg" className="bg-white text-[#1a1a2e] hover:bg-white/90 font-semibold" onClick={() => document.getElementById('car-grid')?.scrollIntoView({ behavior: 'smooth' })}>
-                Browse DealerClaw Cars
+                Browse petrol &amp; diesel cars
                 <ArrowRight className="ml-2 w-4 h-4" />
               </Button>
               <Button size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10" asChild>
@@ -203,7 +203,7 @@ export default function DealerClawCars() {
             {/* Filter toggle */}
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-xl font-bold">DealerClaw Cars</h2>
+                <h2 className="text-xl font-bold">Petrol &amp; diesel cars</h2>
                 {total > 0 && <p className="text-sm text-muted-foreground">{total.toLocaleString()} vehicles available</p>}
               </div>
               <Button variant="outline" size="sm" onClick={() => setShowFilters(f => !f)}>
@@ -295,7 +295,7 @@ export default function DealerClawCars() {
             ) : cars.length === 0 ? (
               <div className="text-center py-20">
                 <Car className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No DealerClaw Cars found</h3>
+                <h3 className="text-lg font-semibold mb-2">No cars found</h3>
                 <p className="text-muted-foreground text-sm mb-4">Try adjusting your filters, or browse all vehicles.</p>
                 <Button asChild>
                   <Link href="/browse">Browse All Vehicles</Link>

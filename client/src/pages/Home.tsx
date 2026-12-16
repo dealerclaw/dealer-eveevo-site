@@ -446,14 +446,14 @@ export default function Home() {
           <div className="container max-w-4xl">
             <div className="flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="flex-1">
-                <span className="inline-block bg-white/10 border border-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-4">DealerClaw Cars</span>
+                <span className="inline-block bg-white/10 border border-white/20 text-white text-xs font-bold px-3 py-1 rounded-full mb-4">Petrol &amp; Diesel</span>
                 <h2 className="text-2xl md:text-3xl font-bold mb-3">Not ready to switch to electric yet?</h2>
                 <p className="text-white/80 mb-6 leading-relaxed">
                   Browse DealerClaw Cars — practical petrol, diesel, hybrid and value cars from dealers using DealerClaw. EVEEVO stays EV-first, but we help every buyer find the right car for today and compare future EV options.
                 </p>
                 <div className="flex flex-wrap gap-3">
                   <Button asChild size="lg" className="bg-[#9BCB90] text-[#1a1a2e] hover:bg-[#8aba7f] font-bold">
-                    <Link href="/dealerclaw-cars">View DealerClaw Cars</Link>
+                    <Link href="/dealerclaw-cars">View petrol &amp; diesel cars</Link>
                   </Button>
                   <Button asChild size="lg" variant="outline" className="border-white/40 text-white hover:bg-white/10">
                     <Link href="/compare">Compare Running Costs</Link>
