@@ -12,8 +12,8 @@ const getScoreInfo = (score: number) => {
     return {
       rating: "Excellent",
       color: "#22c55e", // green-500
-      bgColor: "bg-green-50 dark:bg-green-950",
-      textColor: "text-green-700 dark:text-green-300",
+      bgColor: "bg-secondary dark:bg-green-950",
+      textColor: "text-[#5C927A] dark:text-green-300",
       description: "You have an excellent credit score! You'll qualify for the best rates.",
     };
   } else if (score >= 740) {
@@ -168,7 +168,7 @@ export default function CreditScoreGauge({ score, className = "" }: CreditScoreG
             <div className="flex-1 bg-orange-500" />
             <div className="flex-1 bg-yellow-500" />
             <div className="flex-1 bg-lime-500" />
-            <div className="flex-1 bg-green-500" />
+            <div className="flex-1 bg-primary" />
           </div>
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>300-579</span>

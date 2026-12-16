@@ -159,7 +159,7 @@ export default function MyWins() {
                       </div>
                     )}
                     <div className="absolute top-4 left-4 flex gap-2">
-                      <Badge className="bg-green-600 hover:bg-green-700">
+                      <Badge className="bg-primary hover:bg-primary/90">
                         <Trophy className="h-3 w-3 mr-1" />
                         Won
                       </Badge>
@@ -205,11 +205,11 @@ export default function MyWins() {
 
                     {/* Winning Bid Info */}
                     <div className="grid md:grid-cols-3 gap-4">
-                      <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">
-                        <DollarSign className="h-5 w-5 text-green-600" />
+                      <div className="flex items-center gap-3 p-4 bg-secondary dark:bg-green-950/20 rounded-lg">
+                        <DollarSign className="h-5 w-5 text-[#5C927A]" />
                         <div>
                           <p className="text-sm text-muted-foreground">Winning Bid</p>
-                          <p className="text-xl font-bold text-green-600">
+                          <p className="text-xl font-bold text-[#5C927A]">
                             £{parseFloat(win.bidAmount).toLocaleString()}
                           </p>
                         </div>
@@ -303,8 +303,8 @@ export default function MyWins() {
                     {/* Action Buttons */}
                     <div className="flex gap-3">
                       {win.paymentStatus === 'paid' ? (
-                        <div className="flex-1 p-4 bg-green-50 dark:bg-green-950/20 border border-green-200 dark:border-green-800 rounded-lg">
-                          <p className="text-green-600 font-medium flex items-center gap-2">
+                        <div className="flex-1 p-4 bg-secondary dark:bg-green-950/20 border border-primary dark:border-green-800 rounded-lg">
+                          <p className="text-[#5C927A] font-medium flex items-center gap-2">
                             <CreditCard className="h-4 w-4" />
                             ✓ Commitment fee paid on {win.paidAt ? new Date(win.paidAt).toLocaleDateString('en-GB') : 'N/A'}
                           </p>

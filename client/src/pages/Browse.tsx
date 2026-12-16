@@ -472,7 +472,7 @@ export default function Browse() {
                     <Label className="mb-2 block">Drivetrain Type</Label>
                     <div className="space-y-2">
                       {([
-                        { value: 'BEV', label: '⚡ Battery Electric (BEV)', color: 'text-green-600' },
+                        { value: 'BEV', label: '⚡ Battery Electric (BEV)', color: 'text-[#5C927A]' },
                         { value: 'PHEV', label: '🔌 Plug-in Hybrid (PHEV)', color: 'text-blue-600' },
                         { value: 'HEV', label: '🔋 Hybrid (HEV)', color: 'text-yellow-600' },
                         { value: 'MHEV', label: '⚙️ Mild Hybrid (MHEV)', color: 'text-orange-500' },
@@ -671,7 +671,7 @@ export default function Browse() {
                                 </span>
                               )}
                               {car.drivetrainType === 'BEV' && (
-                                <span className="px-2 py-0.5 bg-green-600 text-white text-xs font-semibold rounded-full flex items-center gap-1">
+                                <span className="px-2 py-0.5 bg-primary text-primary-foreground text-xs font-semibold rounded-full flex items-center gap-1">
                                   <Zap className="w-3 h-3" /> BEV
                                 </span>
                               )}

@@ -60,7 +60,7 @@ function DaysOnMarketBadge({ days }: { days: number }) {
     );
   }
   return (
-    <Badge className="bg-green-600 hover:bg-green-700 text-white gap-1">
+    <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1">
       <Clock className="h-3 w-3" />
       {days}d
     </Badge>

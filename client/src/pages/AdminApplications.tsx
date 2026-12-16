@@ -171,7 +171,7 @@ export default function AdminApplications() {
                     )}
 
                     {application.status === 'approved' && (
-                      <div className="text-sm text-green-600 flex items-center gap-2">
+                      <div className="text-sm text-[#5C927A] flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4" />
                         Dealer account created and user role updated
                       </div>

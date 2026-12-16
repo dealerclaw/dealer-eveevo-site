@@ -199,7 +199,7 @@ export default function ImageUploader({
 
                 {/* Main image badge */}
                 {image === mainImage && (
-                  <div className="absolute top-2 right-2 bg-green-500 text-white text-xs px-2 py-1 rounded">
+                  <div className="absolute top-2 right-2 bg-primary text-primary-foreground text-xs px-2 py-1 rounded">
                     Main
                   </div>
                 )}

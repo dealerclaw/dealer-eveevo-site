@@ -129,7 +129,7 @@ export default function AuctionAnalytics() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full bg-green-500" />
+                  <div className="h-3 w-3 rounded-full bg-primary" />
                   <span className="text-sm">Completed (Sold)</span>
                 </div>
                 <span className="font-medium">{stats.completedAuctions}</span>
@@ -204,7 +204,7 @@ export default function AuctionAnalytics() {
                     <div className="text-right">
                       <p className="font-medium">
                         {auction.status === 'completed' ? (
-                          <span className="text-green-600">
+                          <span className="text-[#5C927A]">
                             £{parseFloat(auction.finalPrice || '0').toLocaleString()}
                           </span>
                         ) : auction.status === 'expired_below_reserve' ? (

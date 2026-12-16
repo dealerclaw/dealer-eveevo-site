@@ -180,7 +180,7 @@ export default function MyAuctions() {
                       </TableCell>
                       <TableCell>
                         {auction.buyNowPrice && parseFloat(auction.buyNowPrice) > 0 ? (
-                          <Badge className="bg-green-600 hover:bg-green-700 text-white gap-1">
+                          <Badge className="bg-primary hover:bg-primary/90 text-primary-foreground gap-1">
                             <span className="text-xs">BIN</span>
                             £{parseFloat(auction.buyNowPrice).toLocaleString()}
                           </Badge>
@@ -190,7 +190,7 @@ export default function MyAuctions() {
                       </TableCell>
                       <TableCell>
                         {auction.currentHighestBid ? (
-                          <span className="font-semibold text-green-600">
+                          <span className="font-semibold text-[#5C927A]">
                             £{parseFloat(auction.currentHighestBid).toLocaleString()}
                           </span>
                         ) : (
@@ -214,7 +214,7 @@ export default function MyAuctions() {
                             <Badge variant="secondary">Below Reserve</Badge>
                           )}
                           {auction.buyNowPrice && parseFloat(auction.buyNowPrice) > 0 && (
-                            <Badge className="bg-green-600/20 text-green-700 border border-green-600/30 text-xs">Buy Now Active</Badge>
+                            <Badge className="bg-primary/20 text-[#5C927A] border border-primary/30 text-xs">Buy Now Active</Badge>
                           )}
                         </div>
                       </TableCell>

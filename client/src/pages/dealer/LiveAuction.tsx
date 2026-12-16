@@ -369,7 +369,7 @@ export default function LiveAuction() {
 
                 {/* Buy It Now Price Badge - top left */}
                 {currentVehicle.buyNowPrice && parseFloat(currentVehicle.buyNowPrice.toString()) > 0 && (
-                  <div className="absolute top-4 left-4 z-20 bg-green-500 text-white px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
+                  <div className="absolute top-4 left-4 z-20 bg-primary text-primary-foreground px-3 py-1.5 rounded-lg shadow-lg pointer-events-none">
                     <p className="text-xs font-semibold uppercase tracking-wide opacity-90">Buy It Now</p>
                     <p className="text-lg md:text-xl font-bold leading-tight">
                       £{parseFloat(currentVehicle.buyNowPrice.toString()).toLocaleString()}
@@ -453,7 +453,7 @@ export default function LiveAuction() {
                           <div className="flex items-center gap-2">
                             <p className="text-lg font-semibold text-white">{currentVehicle.dealerName}</p>
                             {currentVehicle.dealerVerified && (
-                              <Badge variant="default" className="bg-green-600 text-xs">
+                              <Badge variant="default" className="bg-primary text-xs">
                                 Verified
                               </Badge>
                             )}
@@ -550,7 +550,7 @@ export default function LiveAuction() {
                 </div>
 
                 {/* Profit Calculator */}
-                <div className="mt-6 p-4 bg-green-900/20 border border-green-500/30 rounded-lg">
+                <div className="mt-6 p-4 bg-green-900/20 border border-primary/30 rounded-lg">
                   <h3 className="text-lg font-semibold text-green-400 mb-3 flex items-center gap-2">
                     <TrendingUp className="w-5 h-5" />
                     Profit Calculator
@@ -608,7 +608,7 @@ export default function LiveAuction() {
                             className="w-20 h-14 object-cover rounded"
                           />
                           {nextVehicle.buyNowPrice && parseFloat(nextVehicle.buyNowPrice.toString()) > 0 && (
-                            <div className="absolute -top-1.5 -right-1.5 bg-green-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-md leading-tight">
+                            <div className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-[10px] font-bold px-1.5 py-0.5 rounded shadow-md leading-tight">
                               BIN
                             </div>
                           )}
@@ -780,7 +780,7 @@ export default function LiveAuction() {
                   <Button
                     size="lg"
                     variant="secondary"
-                    className="w-full bg-green-600 hover:bg-green-700 text-white border-0"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground border-0"
                     onClick={handleBuyNow}
                     disabled={buyNowMutation.isPending || !currentVehicle.buyNowPrice || parseFloat(currentVehicle.buyNowPrice?.toString() ?? '0') <= 0}
                   >
@@ -823,7 +823,7 @@ export default function LiveAuction() {
                         const reservePrice = parseFloat(currentVehicle.reservePrice.toString());
                         const reserveMet = currentBid >= reservePrice;
                         return (
-                          <div className={`text-xs px-2 py-1 rounded ${reserveMet ? 'bg-green-500/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
+                          <div className={`text-xs px-2 py-1 rounded ${reserveMet ? 'bg-primary/20 text-green-400' : 'bg-yellow-500/20 text-yellow-400'}`}>
                             {reserveMet ? '✓ Reserve Met' : '⚠ Reserve Not Met'}
                           </div>
                         );

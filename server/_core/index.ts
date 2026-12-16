@@ -188,6 +188,9 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
+  // Keep the car listings the same as the EVEEVO app's.
+  import("../appCarSync").then((m) => m.scheduleAppCarSync()).catch(() => {});
+
   server.listen(port, () => {
     console.log(`Server running on http://localhost:${port}/`);
   });

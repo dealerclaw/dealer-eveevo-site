@@ -190,7 +190,7 @@ export default function MyShortlist() {
                         </div>
 
                         <div className="text-right">
-                          <p className="text-2xl font-bold text-green-600">
+                          <p className="text-2xl font-bold text-[#5C927A]">
                             £{vehicle.price?.toLocaleString()}
                           </p>
                           {vehicle.marketplace === "dealer_only" && (

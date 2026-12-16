@@ -142,7 +142,7 @@ export default function EvSpecs() {
                   <Badge
                     className={
                       vehicle.drivetrainType === "BEV"
-                        ? "bg-green-100 text-green-800 border-green-300 hover:bg-green-100"
+                        ? "bg-secondary text-[#5C927A] border-primary hover:bg-secondary"
                         : vehicle.drivetrainType === "PHEV"
                         ? "bg-blue-100 text-blue-800 border-blue-300 hover:bg-blue-100"
                         : "bg-yellow-100 text-yellow-800 border-yellow-300 hover:bg-yellow-100"
@@ -180,7 +180,7 @@ export default function EvSpecs() {
               )}
               {vehicle.rangeReal && (
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-600">{vehicle.rangeReal}</div>
+                  <div className="text-2xl font-bold text-[#5C927A]">{vehicle.rangeReal}</div>
                   <div className="text-xs text-muted-foreground">Real Range (mi)</div>
                 </div>
               )}

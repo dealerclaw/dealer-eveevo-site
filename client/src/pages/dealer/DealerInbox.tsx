@@ -42,7 +42,7 @@ import { useParams, useLocation } from "wouter";
 function StatusBadge({ status }: { status: string }) {
   if (status === "replied") {
     return (
-      <Badge variant="default" className="bg-green-600 hover:bg-green-700 text-white">
+      <Badge variant="default" className="bg-primary hover:bg-primary/90 text-primary-foreground">
         <CheckCircle2 className="w-3 h-3 mr-1" />
         Replied
       </Badge>
@@ -149,7 +149,7 @@ function EnquiryCard({
               </Badge>
             )}
             {enquiry.offerPrice && (
-              <span className="text-xs text-green-600 font-medium">
+              <span className="text-xs text-[#5C927A] font-medium">
                 £{parseFloat(enquiry.offerPrice).toLocaleString()} offer
               </span>
             )}
@@ -262,7 +262,7 @@ function ThreadView({
               </p>
             )}
             {enquiry.offerPrice && (
-              <p className="text-xs text-green-600 font-medium">
+              <p className="text-xs text-[#5C927A] font-medium">
                 Offer: £{parseFloat(enquiry.offerPrice.toString()).toLocaleString()}
               </p>
             )}

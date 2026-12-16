@@ -146,7 +146,7 @@ export default function CarDetail() {
   // Determine drivetrain type badge
   const drivetrainType = evSpec?.drivetrainType ?? null;
   const drivetrainBadge = drivetrainType === "BEV"
-    ? { label: "⚡ Battery Electric (BEV)", className: "bg-green-100 text-green-800 border-green-300" }
+    ? { label: "⚡ Battery Electric (BEV)", className: "bg-secondary text-[#5C927A] border-primary" }
     : drivetrainType === "PHEV"
     ? { label: "🔌 Plug-in Hybrid (PHEV)", className: "bg-blue-100 text-blue-800 border-blue-300" }
     : drivetrainType
@@ -391,71 +391,58 @@ export default function CarDetail() {
 
                   <Separator />
 
+                  {/* Same journey as the EVEEVO app: check what you can afford,
+                      then book a viewing or ask Rebecca. The car stays on sale. */}
                   <Button
-                    className="w-full"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                     size="lg"
-                    onClick={handleReserve}
-                    disabled={!car.isAvailable || createCheckout.isPending}
+                    onClick={() => navigate(`/finance-check?carId=${car.id}`)}
+                    disabled={!car.isAvailable}
                   >
-                    {createCheckout.isPending ? (
-                      <>
-                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Processing...
-                      </>
-                    ) : !car.isAvailable ? (
-                      "Not Available"
-                    ) : (
-                      "Reserve for £99"
-                    )}
+                    {car.isAvailable ? "Check what you can afford" : "No longer available"}
                   </Button>
+
+                  {car.firebaseId ? (
+                    <>
+                      <Button asChild variant="outline" className="w-full" size="lg">
+                        <a href={`https://cars.eveevo.com/car/${encodeURIComponent(car.firebaseId)}?s=website#viewing`}>Book a viewing</a>
+                      </Button>
+                      <Button asChild variant="outline" className="w-full" size="lg">
+                        <a href={`https://cars.eveevo.com/car/${encodeURIComponent(car.firebaseId)}?s=website#rebecca`}>Ask Rebecca about this car</a>
+                      </Button>
+                    </>
+                  ) : car.dealer ? (
+                    <TestDriveBookingDialog
+                      carId={car.id}
+                      dealerId={car.dealer.id}
+                      carName={`${car.year} ${car.make} ${car.model}`}
+                    />
+                  ) : null}
 
                   {/* Add to Shortlist button for dealer users viewing dealer marketplace items */}
                   {user?.role === 'dealer' && car.marketplace === 'dealer_only' && (
                     <AddToShortlistButton carId={car.id} carName={`${car.year} ${car.make} ${car.model}`} />
                   )}
 
-                  <Button
-                    variant="outline"
-                    className="w-full"
-                    size="lg"
-                    onClick={() => {
-                      if (car.dealer?.whatsappNumber) {
-                        const message = `Hi, I'm interested in your ${car.year} ${car.make} ${car.model} listed on EVEEVO for £${car.price ? parseFloat(car.price.toString()).toLocaleString() : 'N/A'}`;
-                        const whatsappUrl = `https://wa.me/${car.dealer.whatsappNumber.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
-                        window.open(whatsappUrl, '_blank');
-                      } else {
-                        toast.error('WhatsApp contact not available for this dealer');
-                      }
-                    }}
-                  >
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    Contact Dealer via WhatsApp
-                  </Button>
-
-                  {car.dealer && (
-                    <TestDriveBookingDialog
-                      carId={car.id}
-                      dealerId={car.dealer.id}
-                      carName={`${car.year} ${car.make} ${car.model}`}
-                    />
-                  )}
-
-                  {/* Show prominent finance button for FREE tier dealers, hide for PAID dealers */}
-                  {car.dealer?.subscriptionStatus !== 'active' && (
+                  {car.dealer?.whatsappNumber && (
                     <Button
-                      className="w-full bg-green-600 hover:bg-green-700 text-white"
+                      variant="outline"
+                      className="w-full"
                       size="lg"
-                      onClick={() => navigate(`/finance-check?carId=${car.id}`)}
+                      onClick={() => {
+                        const message = `Hi, I'm interested in your ${car.year} ${car.make} ${car.model} listed on EVEEVO for £${car.price ? parseFloat(car.price.toString()).toLocaleString() : 'N/A'}`;
+                        window.open(`https://wa.me/${car.dealer!.whatsappNumber!.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`, '_blank');
+                      }}
                     >
-                      <DollarSign className="w-4 h-4 mr-2" />
-                      Arrange Finance with EVEEVO
+                      <MessageCircle className="w-4 h-4 mr-2" />
+                      WhatsApp the dealer
                     </Button>
                   )}
 
                   <div className="pt-4 space-y-2 text-sm text-muted-foreground">
-                    <p>✓ Free test drive</p>
-                    <p>✓ No obligation</p>
-                    <p>✓ Expert advice included</p>
+                    <p>✓ Free for buyers</p>
+                    <p>✓ See your credit score and what you can afford</p>
+                    <p>✓ The car stays on sale until you buy it</p>
                   </div>
                 </CardContent>
               </Card>

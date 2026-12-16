@@ -59,15 +59,15 @@ export default function Watchlist() {
 
         {/* Price Drop Alerts */}
         {priceDrops && priceDrops.length > 0 && (
-          <Card className="mb-6 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
+          <Card className="mb-6 bg-secondary dark:bg-green-900/20 border-primary dark:border-green-800">
             <CardContent className="p-4">
               <div className="flex items-start gap-3">
-                <TrendingDown className="w-5 h-5 text-green-600 dark:text-green-400 mt-0.5" />
+                <TrendingDown className="w-5 h-5 text-[#5C927A] dark:text-green-400 mt-0.5" />
                 <div>
-                  <h3 className="font-semibold text-green-700 dark:text-green-400">
+                  <h3 className="font-semibold text-[#5C927A] dark:text-green-400">
                     Price Drop Alert!
                   </h3>
-                  <p className="text-sm text-green-600 dark:text-green-500 mt-1">
+                  <p className="text-sm text-[#5C927A] dark:text-[#5C927A] mt-1">
                     {priceDrops.length} vehicle{priceDrops.length > 1 ? 's have' : ' has'} dropped in price
                   </p>
                 </div>
@@ -95,7 +95,7 @@ export default function Watchlist() {
               const priceChange = initialPrice > 0 ? ((currentPrice - initialPrice) / initialPrice) * 100 : 0;
 
               return (
-                <Card key={item.id} className={priceDrop ? "border-green-500" : ""}>
+                <Card key={item.id} className={priceDrop ? "border-primary" : ""}>
                   <CardContent className="p-4">
                     {item.mainImage && (
                       <img
@@ -139,7 +139,7 @@ export default function Watchlist() {
 
                         {priceChange !== 0 && (
                           <div className={`flex justify-between items-center text-sm font-semibold ${
-                            priceChange < 0 ? 'text-green-600' : 'text-red-600'
+                            priceChange < 0 ? 'text-[#5C927A]' : 'text-red-600'
                           }`}>
                             <span>Price Change</span>
                             <span>
@@ -150,7 +150,7 @@ export default function Watchlist() {
                       </div>
 
                       {priceDrop && (
-                        <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded text-sm text-green-700 dark:text-green-400">
+                        <div className="p-2 bg-secondary dark:bg-green-900/20 rounded text-sm text-[#5C927A] dark:text-green-400">
                           <TrendingDown className="w-4 h-4 inline mr-1" />
                           Price dropped {priceDrop.priceDrop}% (£{priceDrop.savings} savings)
                         </div>
