@@ -37,7 +37,7 @@ const TRANSMISSIONS = ["Automatic", "Manual"];
 function FuelBadge({ fuel }: { fuel?: string | null }) {
   if (!fuel) return <span className="text-xs text-muted-foreground">Fuel type unknown</span>;
   const colours: Record<string, string> = {
-    Electric: "bg-green-100 text-green-800 border-green-300",
+    Electric: "bg-secondary text-[#5C927A] border-primary",
     "Plug-in Hybrid": "bg-blue-100 text-blue-800 border-blue-300",
     Hybrid: "bg-teal-100 text-teal-800 border-teal-300",
     Petrol: "bg-orange-100 text-orange-800 border-orange-300",

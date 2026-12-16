@@ -185,7 +185,7 @@ export default function SubscriptionManage() {
                     onClick={handleCopyReferralCode}
                     className="h-auto"
                   >
-                    <Copy className={`h-4 w-4 ${copiedCode ? 'text-green-500' : ''}`} />
+                    <Copy className={`h-4 w-4 ${copiedCode ? 'text-[#5C927A]' : ''}`} />
                   </Button>
                 </div>
                 <Button

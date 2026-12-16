@@ -37,7 +37,7 @@ export default function DealerCalendar() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "confirmed":
-        return "bg-green-100 text-green-800 border-green-200";
+        return "bg-secondary text-[#5C927A] border-primary";
       case "cancelled":
         return "bg-red-100 text-red-800 border-red-200";
       case "completed":

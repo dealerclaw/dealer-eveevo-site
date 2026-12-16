@@ -60,7 +60,7 @@ export default function DealerInventoryHealth() {
     const actualRating = rating || (daysOnMarket > 45 ? "blue" : daysOnMarket > 30 ? "amber" : "green");
     
     if (actualRating === "green") {
-      return <Badge className="bg-green-500"><CheckCircle2 className="w-3 h-3 mr-1" />Healthy</Badge>;
+      return <Badge className="bg-primary"><CheckCircle2 className="w-3 h-3 mr-1" />Healthy</Badge>;
     } else if (actualRating === "amber") {
       return <Badge className="bg-amber-500"><Clock className="w-3 h-3 mr-1" />Warning</Badge>;
     } else {
@@ -118,7 +118,7 @@ export default function DealerInventoryHealth() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-green-500" />
+              <div className="w-3 h-3 rounded-full bg-primary" />
               Healthy
             </CardTitle>
           </CardHeader>

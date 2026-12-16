@@ -94,10 +94,10 @@ export default function Subscription() {
         </div>
 
         {subscriptionStatus?.status === 'active' ? (
-          <Card className="border-green-500/50 bg-green-500/5">
+          <Card className="border-primary/50 bg-primary/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Check className="h-5 w-5 text-green-500" />
+                <Check className="h-5 w-5 text-[#5C927A]" />
                 Active Subscription
               </CardTitle>
               <CardDescription>
@@ -162,7 +162,7 @@ export default function Subscription() {
                         setReferralCode(e.target.value.toUpperCase());
                         setReferralValidation(null);
                       }}
-                      className={referralValidation?.valid ? "border-green-500" : ""}
+                      className={referralValidation?.valid ? "border-primary" : ""}
                     />
                     <Button
                       type="button"
@@ -178,7 +178,7 @@ export default function Subscription() {
                     </Button>
                   </div>
                   {referralValidation?.valid && (
-                    <p className="text-xs text-green-600">
+                    <p className="text-xs text-[#5C927A]">
                       ✓ Valid code from {referralValidation.dealerName}
                     </p>
                   )}

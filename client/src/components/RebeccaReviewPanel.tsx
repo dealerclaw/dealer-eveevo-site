@@ -198,13 +198,13 @@ function DealerClawPanel({ review, carTitle }: { review: DealerClawReview; carTi
             {suitability?.bestFor && suitability.bestFor.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <ThumbsUp className="w-4 h-4 text-green-600" />
-                  <span className="text-sm font-semibold text-green-700 dark:text-green-400">Best For</span>
+                  <ThumbsUp className="w-4 h-4 text-[#5C927A]" />
+                  <span className="text-sm font-semibold text-[#5C927A] dark:text-green-400">Best For</span>
                 </div>
                 <ul className="space-y-1">
                   {suitability.bestFor.map((item, i) => (
                     <li key={i} className="text-sm text-foreground flex items-start gap-2">
-                      <CheckCircle className="w-3.5 h-3.5 text-green-500 mt-0.5 flex-shrink-0" />
+                      <CheckCircle className="w-3.5 h-3.5 text-[#5C927A] mt-0.5 flex-shrink-0" />
                       {item}
                     </li>
                   ))}
@@ -234,24 +234,24 @@ function DealerClawPanel({ review, carTitle }: { review: DealerClawReview; carTi
         {verdict?.buyRecommendation !== undefined && (
           <div className={`rounded-xl p-4 border flex items-start gap-3 ${
             verdict.buyRecommendation
-              ? "bg-green-50 dark:bg-green-950/30 border-green-200 dark:border-green-800"
+              ? "bg-secondary dark:bg-green-950/30 border-primary dark:border-green-800"
               : "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800"
           }`}>
             <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
               verdict.buyRecommendation
-                ? "bg-green-100 dark:bg-green-900"
+                ? "bg-secondary dark:bg-green-900"
                 : "bg-red-100 dark:bg-red-900"
             }`}>
               <ShoppingCart className={`w-4 h-4 ${
                 verdict.buyRecommendation
-                  ? "text-green-700 dark:text-green-300"
+                  ? "text-[#5C927A] dark:text-green-300"
                   : "text-red-600 dark:text-red-400"
               }`} />
             </div>
             <div>
               <p className={`text-sm font-semibold mb-0.5 ${
                 verdict.buyRecommendation
-                  ? "text-green-800 dark:text-green-200"
+                  ? "text-[#5C927A] dark:text-green-200"
                   : "text-red-700 dark:text-red-300"
               }`}>
                 {verdict.buyRecommendation ? "Rebecca Recommends This Car ✓" : "Rebecca Does Not Recommend ✗"}
@@ -259,7 +259,7 @@ function DealerClawPanel({ review, carTitle }: { review: DealerClawReview; carTi
               {verdict.oneLineSummary && (
                 <p className={`text-sm ${
                   verdict.buyRecommendation
-                    ? "text-green-700 dark:text-green-300"
+                    ? "text-[#5C927A] dark:text-green-300"
                     : "text-red-600 dark:text-red-400"
                 }`}>
                   {verdict.oneLineSummary}
@@ -345,13 +345,13 @@ function LegacyPanel({ review, carTitle }: { review: LegacyReview; carTitle: str
             {review.best_for && review.best_for.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-2">
-                  <ThumbsUp className="w-4 h-4 text-green-600" />
-                  <span className="text-sm font-semibold text-green-700 dark:text-green-400">Best For</span>
+                  <ThumbsUp className="w-4 h-4 text-[#5C927A]" />
+                  <span className="text-sm font-semibold text-[#5C927A] dark:text-green-400">Best For</span>
                 </div>
                 <ul className="space-y-1">
                   {review.best_for.map((item, i) => (
                     <li key={i} className="text-sm text-foreground flex items-start gap-2">
-                      <span className="text-green-500 mt-0.5">✓</span>
+                      <span className="text-[#5C927A] mt-0.5">✓</span>
                       {item}
                     </li>
                   ))}
@@ -377,14 +377,14 @@ function LegacyPanel({ review, carTitle }: { review: LegacyReview; carTitle: str
           </div>
         ) : null}
         {review.buy_recommendation && (
-          <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 rounded-xl p-4 border border-green-200 dark:border-green-800">
+          <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30 rounded-xl p-4 border border-primary dark:border-green-800">
             <div className="flex items-start gap-3">
-              <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-900 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <ShoppingCart className="w-4 h-4 text-green-700 dark:text-green-300" />
+              <div className="w-8 h-8 rounded-full bg-secondary dark:bg-green-900 flex items-center justify-center flex-shrink-0 mt-0.5">
+                <ShoppingCart className="w-4 h-4 text-[#5C927A] dark:text-green-300" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-green-800 dark:text-green-200 mb-1">Rebecca's Buy Verdict</p>
-                <p className="text-sm text-green-700 dark:text-green-300 leading-relaxed">{review.buy_recommendation}</p>
+                <p className="text-sm font-semibold text-[#5C927A] dark:text-green-200 mb-1">Rebecca's Buy Verdict</p>
+                <p className="text-sm text-[#5C927A] dark:text-green-300 leading-relaxed">{review.buy_recommendation}</p>
               </div>
             </div>
           </div>

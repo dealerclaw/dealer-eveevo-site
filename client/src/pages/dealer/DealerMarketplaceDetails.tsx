@@ -32,7 +32,7 @@ export default function DealerMarketplaceDetails() {
 
   const drivetrainType = evSpec?.drivetrainType ?? null;
   const drivetrainBadge = drivetrainType === "BEV"
-    ? { label: "⚡ Battery Electric (BEV)", className: "bg-green-100 text-green-800 border-green-300" }
+    ? { label: "⚡ Battery Electric (BEV)", className: "bg-secondary text-[#5C927A] border-primary" }
     : drivetrainType === "PHEV"
     ? { label: "🔌 Plug-in Hybrid (PHEV)", className: "bg-blue-100 text-blue-800 border-blue-300" }
     : drivetrainType
@@ -286,7 +286,7 @@ export default function DealerMarketplaceDetails() {
                 <div>
                   <h4 className="font-semibold text-sm mb-2">Service History</h4>
                   <div className="flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                    <CheckCircle2 className="w-4 h-4 text-[#5C927A]" />
                     <span className="text-sm">Full service history available</span>
                   </div>
                 </div>
@@ -340,11 +340,11 @@ export default function DealerMarketplaceDetails() {
                   <p className="text-sm text-muted-foreground mb-2">Collection Options</p>
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      <CheckCircle2 className="w-4 h-4 text-[#5C927A]" />
                       <span>Collection available (Free)</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-green-500" />
+                      <CheckCircle2 className="w-4 h-4 text-[#5C927A]" />
                       <span>Delivery available (POA)</span>
                     </div>
                   </div>

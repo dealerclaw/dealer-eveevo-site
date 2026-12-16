@@ -145,12 +145,12 @@ export default function AdminOneAutoImport() {
             <CardContent>
               <div className="space-y-4">
                 <div className="grid grid-cols-3 gap-4">
-                  <div className="text-center p-4 bg-green-50 dark:bg-green-950 rounded-lg">
+                  <div className="text-center p-4 bg-secondary dark:bg-green-950 rounded-lg">
                     <div className="flex items-center justify-center gap-2 mb-2">
-                      <CheckCircle2 className="w-5 h-5 text-green-600" />
+                      <CheckCircle2 className="w-5 h-5 text-[#5C927A]" />
                       <span className="text-sm font-medium">Matched</span>
                     </div>
-                    <div className="text-2xl font-bold text-green-600">{results.matched || 0}</div>
+                    <div className="text-2xl font-bold text-[#5C927A]">{results.matched || 0}</div>
                   </div>
                   <div className="text-center p-4 bg-blue-50 dark:bg-blue-950 rounded-lg">
                     <div className="flex items-center justify-center gap-2 mb-2">

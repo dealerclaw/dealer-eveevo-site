@@ -4,6 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: "Rubik", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -43,40 +44,41 @@
 }
 
 :root {
-  /* EVEEVO Green Theme */
-  --primary: oklch(0.75 0.08 145);
-  --primary-foreground: oklch(1 0 0);
-  --sidebar-primary: oklch(0.65 0.07 155);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --chart-1: oklch(0.75 0.08 145);
-  --chart-2: oklch(0.65 0.07 155);
-  --chart-3: oklch(0.70 0.075 150);
-  --chart-4: oklch(0.60 0.065 160);
-  --chart-5: oklch(0.55 0.06 165);
-  --radius: 0.65rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.235 0.015 65);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.235 0.015 65);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.235 0.015 65);
-  --secondary: oklch(0.98 0.001 286.375);
-  --secondary-foreground: oklch(0.4 0.015 65);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.141 0.005 285.823);
+  /* EVEEVO app palette (lib/helpers/colors.dart): green #9BCB90, dark green
+     #5C927A, near-black #12130E, greys #30302E / #B4B4B4, canvas #FAFAFA. */
+  --primary: #9bcb90;
+  --primary-foreground: #12130e;
+  --sidebar-primary: #5c927a;
+  --sidebar-primary-foreground: #ffffff;
+  --chart-1: #9bcb90;
+  --chart-2: #5c927a;
+  --chart-3: #b9dbb1;
+  --chart-4: #30302e;
+  --chart-5: #b4b4b4;
+  --radius: 0.5rem;
+  --background: #fafafa;
+  --foreground: #12130e;
+  --card: #ffffff;
+  --card-foreground: #12130e;
+  --popover: #ffffff;
+  --popover-foreground: #12130e;
+  --secondary: rgba(155, 203, 144, 0.12);
+  --secondary-foreground: #12130e;
+  --muted: #f2f2f0;
+  --muted-foreground: #6b6b68;
+  --accent: rgba(155, 203, 144, 0.16);
+  --accent-foreground: #12130e;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.623 0.214 259.815);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.235 0.015 65);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
-  --sidebar-accent-foreground: oklch(0.141 0.005 285.823);
-  --sidebar-border: oklch(0.92 0.004 286.32);
-  --sidebar-ring: oklch(0.623 0.214 259.815);
+  --border: #e6e6e3;
+  --input: #e2e2e2;
+  --ring: #5c927a;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #12130e;
+  --sidebar-accent: rgba(155, 203, 144, 0.16);
+  --sidebar-accent-foreground: #12130e;
+  --sidebar-border: #e6e6e3;
+  --sidebar-ring: #5c927a;
 }
 
 .dark {

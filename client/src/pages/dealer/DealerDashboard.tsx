@@ -116,14 +116,14 @@ export default function DealerDashboard() {
                       <p className="text-sm font-medium">
                         {purchase.make} {purchase.model} {purchase.year}
                       </p>
-                      <p className="text-sm text-green-600 font-semibold">
+                      <p className="text-sm text-[#5C927A] font-semibold">
                         Won: £{parseFloat(purchase.bidAmount).toLocaleString()}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(purchase.createdAt).toLocaleDateString()}
                       </p>
                     </div>
-                    <Gavel className="h-5 w-5 text-green-600" />
+                    <Gavel className="h-5 w-5 text-[#5C927A]" />
                   </div>
                   </Link>
                 ))}

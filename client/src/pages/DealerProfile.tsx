@@ -97,7 +97,7 @@ export default function DealerProfile() {
                 />
               ) : (
                 <div className="w-32 h-32 rounded-lg bg-white dark:bg-gray-800 flex items-center justify-center">
-                  <Car className="w-16 h-16 text-green-600" />
+                  <Car className="w-16 h-16 text-[#5C927A]" />
                 </div>
               )}
             </div>
@@ -107,7 +107,7 @@ export default function DealerProfile() {
               <div className="flex items-center gap-3 mb-2">
                 <h1 className="text-3xl font-bold">{dealer.name}</h1>
                 {dealer.isVerified && (
-                  <Badge variant="default" className="bg-green-600">
+                  <Badge variant="default" className="bg-primary">
                     <CheckCircle className="w-3 h-3 mr-1" />
                     Verified
                   </Badge>
@@ -190,7 +190,7 @@ export default function DealerProfile() {
                 )}
 
                 {dealer.whatsappNumber && (
-                  <Button variant="outline" className="bg-green-50 hover:bg-green-100 border-green-200" asChild>
+                  <Button variant="outline" className="bg-secondary hover:bg-secondary border-primary" asChild>
                     <a 
                       href={`https://wa.me/${formatPhone(dealer.whatsappNumber)}`}
                       target="_blank"
@@ -274,7 +274,7 @@ export default function DealerProfile() {
                     </div>
                   )}
                   {car.condition === 'new' && (
-                    <Badge className="absolute top-2 left-2 bg-green-600">New</Badge>
+                    <Badge className="absolute top-2 left-2 bg-primary">New</Badge>
                   )}
                 </div>
 
@@ -289,7 +289,7 @@ export default function DealerProfile() {
 
                   <div className="space-y-2 text-sm mb-4">
                     {car.price && (
-                      <div className="text-2xl font-bold text-green-600">
+                      <div className="text-2xl font-bold text-[#5C927A]">
                         £{parseFloat(car.price).toLocaleString()}
                       </div>
                     )}

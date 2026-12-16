@@ -196,7 +196,7 @@ export default function DealerMarketplace() {
             </p>
           </div>
           <Badge variant="secondary" className="text-sm">
-            <span className="w-2 h-2 rounded-full bg-green-500 mr-2" />
+            <span className="w-2 h-2 rounded-full bg-primary mr-2" />
             Active Subscription
           </Badge>
         </div>

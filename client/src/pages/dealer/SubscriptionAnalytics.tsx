@@ -62,7 +62,7 @@ export default function SubscriptionAnalytics() {
             <div className="grid gap-6 md:grid-cols-3">
               <div>
                 <p className="text-sm text-muted-foreground">Total Savings</p>
-                <p className="text-3xl font-bold text-green-600">
+                <p className="text-3xl font-bold text-[#5C927A]">
                   £{stats.savingsAmount.toLocaleString()}
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -176,7 +176,7 @@ export default function SubscriptionAnalytics() {
               </div>
               <div className="flex justify-between items-center pt-2">
                 <span className="text-sm font-bold">Net Savings</span>
-                <span className="text-2xl font-bold text-green-600">
+                <span className="text-2xl font-bold text-[#5C927A]">
                   £{(stats.savingsAmount - (Math.ceil(stats.subscriptionDays / 30) * 99)).toLocaleString()}
                 </span>
               </div>

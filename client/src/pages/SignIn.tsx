@@ -97,7 +97,7 @@ export default function SignIn() {
 
           <p className="text-center text-sm text-gray-500 mt-6">
             Don&apos;t have an account?{' '}
-            <a href="/sign-up" className="text-green-600 hover:underline font-medium">
+            <a href="/sign-up" className="text-[#5C927A] hover:underline font-medium">
               Sign up
             </a>
           </p>

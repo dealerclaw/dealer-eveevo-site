@@ -266,6 +266,11 @@ export async function getCars(filters?: {
     // Default to consumer marketplace if not specified and no source filter
     conditions.push(eq(cars.marketplace, 'consumer'));
   }
+  // Public listings show the EVEEVO app's cars only (synced from the app by
+  // appCarSync). APP_CARS_ONLY=false shows the site's older imported stock too.
+  if ((filters?.marketplace ?? 'consumer') === 'consumer' && !filters?.dealerId && process.env.APP_CARS_ONLY !== 'false') {
+    conditions.push(isNotNull(cars.firebaseId));
+  }
   if (filters?.source === 'dealerclaw') {
     conditions.push(isNotNull(cars.dealerClawCarId));
   } else if (filters?.source === 'eveevo') {

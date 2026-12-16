@@ -374,7 +374,7 @@ export default function EditVehicle() {
             </CardHeader>
             <CardContent className="space-y-3">
               {evdbVehicleId ? (
-                <div className="flex items-center gap-2 text-green-700">
+                <div className="flex items-center gap-2 text-[#5C927A]">
                   <CheckCircle2 className="h-5 w-5" />
                   <span className="text-sm font-medium">Linked to EV Database (ID: {evdbVehicleId})</span>
                   <Button
@@ -788,7 +788,7 @@ export default function EditVehicle() {
                   placeholder='{"verdict": "Best used EV under £35k if you charge at home", "rating": 8, ...}'
                 />
                 {formData.rebeccaReview && (() => {
-                  try { JSON.parse(formData.rebeccaReview); return <p className="text-xs text-green-600">✓ Valid JSON</p>; }
+                  try { JSON.parse(formData.rebeccaReview); return <p className="text-xs text-[#5C927A]">✓ Valid JSON</p>; }
                   catch { return <p className="text-xs text-red-500">✗ Invalid JSON — please check the format</p>; }
                 })()}
               </div>

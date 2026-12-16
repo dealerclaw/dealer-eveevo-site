@@ -229,7 +229,7 @@ export default function PurchaseDetails() {
 
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Purchase Price</p>
-                  <p className="text-3xl font-bold text-green-600">
+                  <p className="text-3xl font-bold text-[#5C927A]">
                     £{parseFloat(purchase.purchasePrice).toLocaleString()}
                   </p>
                 </div>

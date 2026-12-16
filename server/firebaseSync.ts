@@ -10,90 +10,15 @@ import * as localDb from './db';
 import { getDb } from './db';
 import { cars, dealers } from '../drizzle/schema';
 import { eq } from 'drizzle-orm';
+import { syncAppCars } from './appCarSync';
 
 /**
  * Sync cars from Firebase Firestore to local database
  */
 export async function syncCarsFromFirebase() {
-  try {
-    console.log('[FirebaseSync] Starting car sync from Firestore...');
-    
-    const carsCollection = collection(firestore, 'carAds');
-    const snapshot = await getDocs(carsCollection);
-    
-    const db = await getDb();
-    if (!db) {
-      console.error('[FirebaseSync] Local database not available');
-      return;
-    }
-
-    let syncedCount = 0;
-    
-    for (const docSnap of snapshot.docs) {
-      const data = docSnap.data();
-      
-      // Map Firebase data to local schema
-      const carData: any = {
-        firebaseId: docSnap.id,
-        make: data.make || data.carMake || '',
-        model: data.model || data.carModel || '',
-        year: data.year ? parseInt(data.year) : null,
-        price: data.price ? data.price.toString() : null,
-        mileage: data.mileage ? parseInt(data.mileage) : null,
-        condition: data.condition === 'new' ? 'new' as const : 'used' as const,
-        bodyType: data.bodyType || null,
-        color: data.color || data.colour || null,
-        fuelType: 'Electric', // All are EVs
-        transmission: data.transmission || 'Automatic',
-        
-        // EV specific
-        batteryCapacity: data.batteryCapacity ? data.batteryCapacity.toString() : null,
-        range: data.range ? parseInt(data.range) : null,
-        chargingTime: data.chargingTime || null,
-        acceleration: data.acceleration || null,
-        topSpeed: data.topSpeed ? parseInt(data.topSpeed) : null,
-        power: data.power ? parseInt(data.power) : null,
-        
-        // Images
-        images: data.images || data.imageUrls || [],
-        mainImage: data.mainImage || (data.images && data.images[0]) || null,
-        
-        // Additional info
-        description: data.description || null,
-        features: data.features || [],
-        vin: data.vin || null,
-        registrationNumber: data.registrationNumber || data.regNumber || null,
-        
-        // Status
-        isAvailable: data.isAvailable !== false,
-        isFeatured: data.isFeatured === true,
-        
-        // Dealer reference
-        dealerId: data.dealerId ? parseInt(data.dealerId) : null,
-      };
-
-      // Upsert car (insert or update if exists)
-      try {
-        const existing = await db.select().from(cars).where(eq(cars.firebaseId, docSnap.id)).limit(1);
-        
-        if (existing.length > 0) {
-          await db.update(cars).set(carData).where(eq(cars.firebaseId, docSnap.id));
-        } else {
-          await db.insert(cars).values(carData);
-        }
-        
-        syncedCount++;
-      } catch (error) {
-        console.error(`[FirebaseSync] Error syncing car ${docSnap.id}:`, error);
-      }
-    }
-    
-    console.log(`[FirebaseSync] Synced ${syncedCount} cars from Firestore`);
-    return syncedCount;
-  } catch (error) {
-    console.error('[FirebaseSync] Error syncing cars:', error);
-    throw error;
-  }
+  // Replaced by appCarSync: the app's listed cars, all fuel types, correct fields.
+  const r = await syncAppCars();
+  return r.upserted;
 }
 
 /**

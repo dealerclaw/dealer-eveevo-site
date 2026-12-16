@@ -300,7 +300,7 @@ export default function AddVehicle() {
 
               {vrmPopulated && vrmQuery.data && (
                 <div className="mt-4 space-y-3">
-                  <div className="flex items-center gap-2 text-sm font-medium text-green-600 dark:text-green-400">
+                  <div className="flex items-center gap-2 text-sm font-medium text-[#5C927A] dark:text-green-400">
                     <CheckCircle2 className="h-4 w-4" />
                     Vehicle found — {vrmQuery.data.make} {vrmQuery.data.model} ({vrmQuery.data.year})
                     {vrmQuery.data.trimLevel && <span className="text-muted-foreground">· {vrmQuery.data.trimLevel}</span>}
@@ -328,7 +328,7 @@ export default function AddVehicle() {
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="gap-2 border-green-500/50 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-950"
+                        className="gap-2 border-primary/50 text-[#5C927A] dark:text-green-400 hover:bg-secondary dark:hover:bg-green-950"
                         onClick={() => window.open(`/ev-specs/${evdbVehicleId}`, '_blank')}
                       >
                         <Zap className="h-4 w-4" />
@@ -766,7 +766,7 @@ export default function AddVehicle() {
                   placeholder='{"verdict": "Best used EV under £35k if you charge at home", "rating": 8, ...}'
                 />
                 {formData.rebeccaReview && (() => {
-                  try { JSON.parse(formData.rebeccaReview); return <p className="text-xs text-green-600">✓ Valid JSON</p>; }
+                  try { JSON.parse(formData.rebeccaReview); return <p className="text-xs text-[#5C927A]">✓ Valid JSON</p>; }
                   catch { return <p className="text-xs text-red-500">✗ Invalid JSON — please check the format</p>; }
                 })()}
               </div>

@@ -225,7 +225,7 @@ export default function DealerOnboarding() {
                       onChange={(e) => handleFileChange(e, 'businessLicense')}
                     />
                     {documents.businessLicense && (
-                      <p className="text-sm text-green-600 mt-1 flex items-center gap-1">
+                      <p className="text-sm text-[#5C927A] mt-1 flex items-center gap-1">
                         <Check className="w-4 h-4" />
                         {documents.businessLicense.name}
                       </p>
@@ -241,7 +241,7 @@ export default function DealerOnboarding() {
                       onChange={(e) => handleFileChange(e, 'insurance')}
                     />
                     {documents.insurance && (
-                      <p className="text-sm text-green-600 mt-1 flex items-center gap-1">
+                      <p className="text-sm text-[#5C927A] mt-1 flex items-center gap-1">
                         <Check className="w-4 h-4" />
                         {documents.insurance.name}
                       </p>
@@ -487,13 +487,13 @@ export default function DealerOnboarding() {
                       </h3>
                       <ul className="space-y-1 text-sm">
                         {documents.businessLicense && (
-                          <li className="flex items-center gap-2 text-green-600">
+                          <li className="flex items-center gap-2 text-[#5C927A]">
                             <Check className="w-4 h-4" />
                             Business License: {documents.businessLicense.name}
                           </li>
                         )}
                         {documents.insurance && (
-                          <li className="flex items-center gap-2 text-green-600">
+                          <li className="flex items-center gap-2 text-[#5C927A]">
                             <Check className="w-4 h-4" />
                             Insurance: {documents.insurance.name}
                           </li>

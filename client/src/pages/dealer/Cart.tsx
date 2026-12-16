@@ -132,7 +132,7 @@ export default function Cart() {
                     
                     {cart.items.length >= 2 && (
                       <>
-                        <div className="flex justify-between text-green-600">
+                        <div className="flex justify-between text-[#5C927A]">
                           <span>Bulk Discount ({cart.discountPercent.toFixed(0)}%)</span>
                           <span>-£{cart.savings.toLocaleString()}</span>
                         </div>
@@ -149,11 +149,11 @@ export default function Cart() {
                   </div>
 
                   {cart.items.length >= 2 && (
-                    <div className="p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                      <p className="text-sm font-semibold text-green-700 dark:text-green-400">
+                    <div className="p-3 bg-secondary dark:bg-green-900/20 rounded-lg">
+                      <p className="text-sm font-semibold text-[#5C927A] dark:text-green-400">
                         🎉 Bulk Discount Applied!
                       </p>
-                      <p className="text-xs text-green-600 dark:text-green-500 mt-1">
+                      <p className="text-xs text-[#5C927A] dark:text-[#5C927A] mt-1">
                         {cart.items.length >= 5
                           ? "You're saving 10% on 5+ vehicles"
                           : "You're saving 13% on 2-4 vehicles"}

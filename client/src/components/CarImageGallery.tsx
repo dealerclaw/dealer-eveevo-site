@@ -156,7 +156,7 @@ export default function CarImageGallery({ images, make, model }: CarImageGallery
                 relative h-20 rounded-lg overflow-hidden border-2 transition-all
                 ${
                   index === selectedIndex
-                    ? "border-green-600 ring-2 ring-green-600/20"
+                    ? "border-primary ring-2 ring-green-600/20"
                     : "border-transparent hover:border-gray-300"
                 }
               `}
@@ -182,7 +182,7 @@ export default function CarImageGallery({ images, make, model }: CarImageGallery
                 flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition-all snap-start
                 ${
                   index === selectedIndex
-                    ? "border-green-600 ring-2 ring-green-600/20"
+                    ? "border-primary ring-2 ring-green-600/20"
                     : "border-transparent"
                 }
               `}

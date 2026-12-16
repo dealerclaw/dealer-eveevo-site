@@ -243,7 +243,7 @@ BMW,i4,2024,50000,0,new,Saloon,Blue,Electric,Automatic,83.9,365,31 min,3.9s,140,
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 text-green-600">
+                  <div className="flex items-center gap-2 text-[#5C927A]">
                     <CheckCircle2 className="w-5 h-5" />
                     <span className="font-semibold">{results.success} Successful</span>
                   </div>

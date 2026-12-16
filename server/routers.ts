@@ -98,7 +98,8 @@ export const appRouter = router({
 
     featured: publicProcedure
       .query(async () => {
-        return await db.getCars({ isFeatured: true, limit: 10 });
+        const featured = await db.getCars({ isFeatured: true, limit: 10 });
+        return featured.length ? featured : await db.getCars({ limit: 10 });
       }),
 
     getEvDbVehicle: publicProcedure

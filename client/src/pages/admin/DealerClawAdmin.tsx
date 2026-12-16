@@ -82,7 +82,7 @@ export default function DealerClawAdmin() {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-3xl font-bold text-green-600">{linked.length}</p>
+            <p className="text-3xl font-bold text-[#5C927A]">{linked.length}</p>
             <p className="text-sm text-muted-foreground mt-1">Linked to EVEEVO Dealer</p>
           </CardContent>
         </Card>
@@ -265,7 +265,7 @@ function DealerClawRow({
       <TableCell>
         <Badge
           variant={car.isAvailable ? "default" : "secondary"}
-          className={car.isAvailable ? "bg-green-100 text-green-800" : ""}
+          className={car.isAvailable ? "bg-secondary text-[#5C927A]" : ""}
         >
           {car.isAvailable ? "Available" : "Unavailable"}
         </Badge>

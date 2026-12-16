@@ -177,7 +177,7 @@ export default function FinanceCheck() {
                 s === step
                   ? "bg-primary text-primary-foreground"
                   : s < step
-                  ? "bg-green-500 text-white"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -601,7 +601,7 @@ export default function FinanceCheck() {
             <div className="flex flex-col items-center justify-center py-8 space-y-6">
               {creditResult.success ? (
                 <>
-                  <CheckCircle className="w-16 h-16 text-green-500" />
+                  <CheckCircle className="w-16 h-16 text-[#5C927A]" />
                   <h2 className="text-3xl font-bold text-center">Credit Check Complete!</h2>
                   
                   {/* Credit Score Gauge */}
@@ -611,10 +611,10 @@ export default function FinanceCheck() {
                     </div>
                   )}
                   {creditResult.preApproved && (
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4 text-center">
-                      <p className="text-green-800 font-semibold">You are pre-approved for finance!</p>
+                    <div className="bg-secondary border border-primary rounded-lg p-4 text-center">
+                      <p className="text-[#5C927A] font-semibold">You are pre-approved for finance!</p>
                       {creditResult.validUntil && (
-                        <p className="text-sm text-green-600 mt-1">Valid until: {creditResult.validUntil}</p>
+                        <p className="text-sm text-[#5C927A] mt-1">Valid until: {creditResult.validUntil}</p>
                       )}
                     </div>
                   )}

@@ -125,7 +125,7 @@ export default function AdminDealers() {
                 </CardDescription>
               </div>
               <div className="flex items-center gap-3 ml-4">
-                <span className={`text-sm font-medium ${paywallEnabled ? 'text-destructive' : 'text-green-600'}`}>
+                <span className={`text-sm font-medium ${paywallEnabled ? 'text-destructive' : 'text-[#5C927A]'}`}>
                   {paywallEnabled ? 'Enabled' : 'Disabled'}
                 </span>
                 <button
@@ -134,7 +134,7 @@ export default function AdminDealers() {
                   onClick={() => setPaywallMutation.mutate({ enabled: !paywallEnabled })}
                   disabled={setPaywallMutation.isPending}
                   className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${
-                    paywallEnabled ? 'bg-destructive' : 'bg-green-500'
+                    paywallEnabled ? 'bg-destructive' : 'bg-primary'
                   } ${setPaywallMutation.isPending ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
                 >
                   <span
@@ -229,7 +229,7 @@ export default function AdminDealers() {
                         </TableCell>
                         <TableCell>
                           {dealer.subscriptionStatus === 'active' ? (
-                            <Badge className="bg-green-500">
+                            <Badge className="bg-primary">
                               Active (£99/mo)
                             </Badge>
                           ) : (
@@ -359,7 +359,7 @@ export default function AdminDealers() {
                         </TableCell>
                         <TableCell>
                           {car.isAvailable ? (
-                            <Badge className="bg-green-500">Available</Badge>
+                            <Badge className="bg-primary">Available</Badge>
                           ) : (
                             <Badge variant="secondary">Unavailable</Badge>
                           )}

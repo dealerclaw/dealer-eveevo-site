@@ -35,10 +35,10 @@ export default function SubscriptionSuccess() {
   return (
     <DealerLayout>
       <div className="container max-w-3xl py-12">
-        <Card className="border-green-500/50 bg-green-500/5">
+        <Card className="border-primary/50 bg-primary/5">
           <CardHeader className="text-center pb-4">
             <div className="flex justify-center mb-4">
-              <CheckCircle2 className="h-16 w-16 text-green-500" />
+              <CheckCircle2 className="h-16 w-16 text-[#5C927A]" />
             </div>
             <CardTitle className="text-3xl">Welcome to the Dealer Marketplace!</CardTitle>
             <CardDescription className="text-base">

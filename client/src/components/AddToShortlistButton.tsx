@@ -43,7 +43,7 @@ export default function AddToShortlistButton({ carId, carName }: AddToShortlistB
 
   return (
     <Button
-      className="w-full bg-green-600 hover:bg-green-700"
+      className="w-full bg-primary hover:bg-primary/90"
       size="lg"
       onClick={handleAddToShortlist}
       disabled={isAdding}

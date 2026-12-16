@@ -69,19 +69,19 @@ export default function SignUpWithRole() {
               <CardContent>
                 <ul className="space-y-3 text-sm text-gray-600">
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Browse thousands of EVs from verified dealers
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Compare specs and get instant finance quotes
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Reserve vehicles and manage your favourites
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Access EV fault database and reviews
                   </li>
                 </ul>
@@ -93,12 +93,12 @@ export default function SignUpWithRole() {
 
             {/* Dealer Card */}
             <Card 
-              className="cursor-pointer hover:shadow-lg transition-all hover:border-primary border-green-200"
+              className="cursor-pointer hover:shadow-lg transition-all hover:border-primary border-primary"
               onClick={() => setSelectedRole('dealer')}
             >
               <CardHeader className="text-center">
-                <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                  <Store className="w-8 h-8 text-green-600" />
+                <div className="mx-auto w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
+                  <Store className="w-8 h-8 text-[#5C927A]" />
                 </div>
                 <CardTitle className="text-2xl">I'm a Dealer</CardTitle>
                 <CardDescription className="text-base">
@@ -108,23 +108,23 @@ export default function SignUpWithRole() {
               <CardContent>
                 <ul className="space-y-3 text-sm text-gray-600">
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     List your inventory and reach thousands of buyers
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Access dealer-to-dealer marketplace and auctions
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Track inventory health and get pricing insights
                   </li>
                   <li className="flex items-start gap-2">
-                    <span className="text-green-500 font-bold mt-0.5">✓</span>
+                    <span className="text-[#5C927A] font-bold mt-0.5">✓</span>
                     Manage reservations and customer communications
                   </li>
                 </ul>
-                <Button className="w-full mt-6 bg-green-600 hover:bg-green-700" size="lg">
+                <Button className="w-full mt-6 bg-primary hover:bg-primary/90" size="lg">
                   Continue as Dealer
                 </Button>
               </CardContent>
@@ -133,7 +133,7 @@ export default function SignUpWithRole() {
 
           <p className="text-center text-sm text-gray-500 mt-8">
             Already have an account?{' '}
-            <a href="/sign-in" className="text-green-600 hover:underline font-medium">Sign in</a>
+            <a href="/sign-in" className="text-[#5C927A] hover:underline font-medium">Sign in</a>
           </p>
         </div>
       </div>
@@ -154,9 +154,9 @@ export default function SignUpWithRole() {
         </button>
 
         <div className="text-center mb-6">
-          <div className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-3 ${selectedRole === 'dealer' ? 'bg-green-100' : 'bg-blue-100'}`}>
+          <div className={`mx-auto w-12 h-12 rounded-full flex items-center justify-center mb-3 ${selectedRole === 'dealer' ? 'bg-secondary' : 'bg-blue-100'}`}>
             {selectedRole === 'dealer'
-              ? <Store className="w-6 h-6 text-green-600" />
+              ? <Store className="w-6 h-6 text-[#5C927A]" />
               : <User className="w-6 h-6 text-blue-600" />
             }
           </div>
@@ -228,7 +228,7 @@ export default function SignUpWithRole() {
 
             <Button
               type="submit"
-              className={`w-full ${selectedRole === 'dealer' ? 'bg-green-600 hover:bg-green-700' : ''}`}
+              className={`w-full ${selectedRole === 'dealer' ? 'bg-primary hover:bg-primary/90' : ''}`}
               size="lg"
               disabled={submitting}
             >
