@@ -5,9 +5,9 @@
  */
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { EffectComposer, Bloom, N8AO, Vignette, ToneMapping, SMAA } from "@react-three/postprocessing";
+import { EffectComposer, Bloom, N8AO, Vignette, ToneMapping, SMAA, TiltShift2 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
-import { ContactShadows, Environment, Html, Lightformer, OrbitControls, RoundedBox, Sparkles, Float, Trail } from "@react-three/drei";
+import { Cloud, Clouds, MeshReflectorMaterial, ContactShadows, Environment, Html, Lightformer, OrbitControls, RoundedBox, Sparkles, Float, Trail } from "@react-three/drei";
 import * as THREE from "three";
 import { useLocation } from "wouter";
 
@@ -353,6 +353,14 @@ function Turbine({ position }: { position: [number, number, number] }) {
 
 /** Pine or broadleaf, with several leaf clumps and a little colour variation. */
 function Tree({ position, s = 1, kind = 0 }: { position: [number, number, number]; s?: number; kind?: number }) {
+  return <group position={position}><Sway seed={position[0] * 3.1 + position[2]}><TreeShape position={[0, 0, 0]} s={s} kind={kind} /></Sway></group>;
+}
+function Sway({ seed, children }: { seed: number; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { if (g.current) { const t = clock.getElapsedTime(); g.current.rotation.z = Math.sin(t * 1.3 + seed) * 0.025; g.current.rotation.x = Math.cos(t * 1.1 + seed) * 0.015; } });
+  return <group ref={g}>{children}</group>;
+}
+function TreeShape({ position, s = 1, kind = 0 }: { position: [number, number, number]; s?: number; kind?: number }) {
   const shade = ["#3d6b45", "#4b7d4f", "#567f3f", "#2f5a3c"][kind % 4];
   const leaf = <meshStandardMaterial color={shade} roughness={0.9} />;
   if (kind % 2 === 0) return (
@@ -637,8 +645,6 @@ function Island() {
       {[[-9, -10.5, 2.6], [-3, -12.8, 2.2], [6.5, -11.4, 3], [11.5, -6, 2]].map(([x, z, r], i) => (
         <mesh key={i} position={[x, -0.2, z]} scale={[1.4, 0.45, 1]}><sphereGeometry args={[r, 24, 16]} /><meshStandardMaterial color={["#456f4a", "#3f6845", "#4b774f", "#41704a"][i]} roughness={1} /></mesh>
       ))}
-      {/* infield lake */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.4, 0.02, 2.6]} scale={[1.4, 0.8, 1]}><circleGeometry args={[1, 40]} /><meshPhysicalMaterial color="#2c5d6e" roughness={0.05} metalness={0.3} clearcoat={1} /></mesh>
       {[[-4.2, 0, -12.6], [0.2, 0, -13.4], [4.4, 0, -12.4]].map((p, i) => <Turbine key={i} position={p as [number, number, number]} />)}
     </group>
   );
@@ -689,6 +695,91 @@ function Turntable({ spin, paused, children }: { spin: boolean; paused: boolean;
   const g = useRef<THREE.Group>(null);
   useFrame((_, d) => { if (g.current && spin && !paused) g.current.rotation.y += d * 0.08; });
   return <group ref={g}>{children}</group>;
+}
+
+/** Thousands of grass blades that move in the wind (one draw call, wind in the shader). */
+function Grass({ count }: { count: number }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const mat = useMemo(() => {
+    const m = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.9, side: THREE.DoubleSide });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = { value: 0 };
+      (m as any).userData.shader = sh;
+      sh.vertexShader = "uniform float uTime;\n" + sh.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+         vec4 wp = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+         float bend = position.y * position.y;
+         transformed.x += sin(uTime * 1.6 + wp.x * 0.7 + wp.z * 0.4) * 0.35 * bend;
+         transformed.z += cos(uTime * 1.2 + wp.z * 0.6) * 0.15 * bend;`
+      );
+    };
+    return m;
+  }, []);
+  const geo = useMemo(() => {
+    const g = new THREE.PlaneGeometry(0.035, 0.22, 1, 3);
+    const pos = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i) + 0.11; pos.setY(i, y); pos.setX(i, pos.getX(i) * (1 - y / 0.22)); }
+    return g;
+  }, []);
+  useEffect(() => {
+    const m = mesh.current; if (!m) return;
+    const plots = DISTRICTS.map((d) => [Math.cos(rad(d.angle)) * PLOT, Math.sin(rad(d.angle)) * PLOT]);
+    const o = new THREE.Object3D(); const c = new THREE.Color();
+    let n = 0, seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    while (n < count) {
+      const r = Math.sqrt(rnd()) * 14.3, a = rnd() * Math.PI * 2;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (Math.abs(r - RING) < 1.6 || r < 3.9) continue;
+      if (plots.some(([px, pz]) => (px - x) ** 2 + (pz - z) ** 2 < 3.4)) continue;
+      if ((x + 3.97) ** 2 + (z + 2.78) ** 2 < 1.4) continue; // lake
+      o.position.set(x, 0, z); o.rotation.set(0, rnd() * Math.PI, 0);
+      const sc = 0.6 + rnd() * 0.9; o.scale.set(sc, sc * (0.7 + rnd() * 0.8), sc); o.updateMatrix();
+      m.setMatrixAt(n, o.matrix);
+      c.setHSL(0.27 + rnd() * 0.06, 0.45 + rnd() * 0.2, 0.26 + rnd() * 0.14); m.setColorAt(n, c);
+      n++;
+    }
+    m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  }, [count]);
+  useFrame(({ clock }) => { const sh = (mat as any).userData.shader; if (sh) sh.uniforms.uTime.value = clock.getElapsedTime(); });
+  return <instancedMesh ref={mesh} args={[geo, mat, count]} frustumCulled={false} />;
+}
+
+/** Soft puff texture for the clouds, drawn in code. */
+function cloudPuff() {
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.5, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  return c.toDataURL();
+}
+
+function SkyClouds() {
+  const tex = useMemo(cloudPuff, []);
+  return (
+    <Clouds texture={tex} limit={200} material={THREE.MeshLambertMaterial}>
+      <Cloud seed={1} segments={18} bounds={[8, 1.5, 3]} volume={7} color="#f6e2cc" fade={40} speed={0.08} position={[-12, 13, -22]} opacity={0.75} />
+      <Cloud seed={2} segments={14} bounds={[7, 1.2, 3]} volume={6} color="#f2d6bf" fade={40} speed={0.06} position={[14, 15, -26]} opacity={0.7} />
+      <Cloud seed={3} segments={12} bounds={[6, 1, 2]} volume={5} color="#eadbd0" fade={40} speed={0.1} position={[2, 17, -30]} opacity={0.6} />
+    </Clouds>
+  );
+}
+
+/** Lake with real reflections of the town. */
+function Lake({ reflect }: { reflect: boolean }) {
+  return (
+    <group position={[-3.97, 0.025, -2.78]} rotation={[-Math.PI / 2, 0, 0.96]}>
+      <mesh scale={[0.85, 0.5, 1]}>
+        <circleGeometry args={[1.2, 48]} />
+        {reflect
+          ? <MeshReflectorMaterial resolution={512} mirror={0.6} mixStrength={2.5} blur={[200, 60]} mixBlur={1} color="#1d4a57" metalness={0.4} roughness={0.15} />
+          : <meshPhysicalMaterial color="#2c5d6e" roughness={0.05} metalness={0.3} clearcoat={1} />}
+      </mesh>
+      <mesh scale={[0.85, 0.5, 1]} position={[0, 0, -0.005]}><ringGeometry args={[1.2, 1.32, 48]} /><meshStandardMaterial color="#c9b98f" roughness={1} /></mesh>
+    </group>
+  );
 }
 
 /** Every solid mesh casts and receives real shadows (glow, glass and labels don't). */
@@ -779,11 +870,12 @@ function Hologram() {
   );
 }
 
-function Effects({ lite }: { lite: boolean }) {
+function Effects({ lite, explore }: { lite: boolean; explore: boolean }) {
   return (
     <EffectComposer multisampling={0}>
       {lite ? <></> : <N8AO halfRes aoRadius={1.2} intensity={2.2} distanceFalloff={0.6} />}
       <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
+      {explore && !lite ? <TiltShift2 blur={0.12} taper={0.6} /> : <></>}
       <Vignette offset={0.25} darkness={0.55} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <SMAA />
@@ -797,6 +889,7 @@ function Scene({ onGo, active, setActive, autoRotate, touch, follow, passing, on
       <color attach="background" args={["#0b1a13"]} />
       <fog attach="fog" args={["#6f7f62", 30, 78]} />
       <SkyDome />
+      {!touch && <SkyClouds />}
       <hemisphereLight args={["#ffe3c4", "#12201a", 0.55]} />
       {/* Reflections for the paint, made from light panels in code (nothing downloaded). */}
       <Environment resolution={256} frames={1}>
@@ -818,13 +911,15 @@ function Scene({ onGo, active, setActive, autoRotate, touch, follow, passing, on
         <Plaza />
         <RaceLoop follow={follow} onPassing={onPassing} />
         <Drones />
+        <Grass count={touch ? 3500 : 14000} />
+        <Lake reflect={!touch} />
         <Hologram />
         {DISTRICTS.map((d) => <Plot key={d.key} d={d} onGo={onGo} active={active} setActive={setActive} passing={passing === d.key} labels={!follow} />)}
       </Turntable>
       <ContactShadows position={[0, 0.19, 0]} opacity={0.6} scale={9} resolution={1024} blur={2} far={3} />
       <OverviewCamera follow={follow} narrow={touch} />
       <ShadowSetup />
-      <Effects lite={touch} />
+      <Effects lite={touch} explore={!follow} />
       {!touch && !follow && <OrbitControls
         enablePan={false} minDistance={14} maxDistance={48} minPolarAngle={0.5} maxPolarAngle={1.25}
         autoRotate={autoRotate && !active} autoRotateSpeed={0.55} enableDamping makeDefault
