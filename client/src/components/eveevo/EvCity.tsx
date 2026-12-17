@@ -280,115 +280,270 @@ function Traffic() {
   return <>{cars.map((car, i) => <group key={i} ref={(r) => { refs.current[i] = r; }}><EvCar color={car.c} scale={0.32} /></group>)}</>;
 }
 
+/** Canvas textures, made once in code (nothing downloaded). */
+const texCache = new Map<string, THREE.Texture>();
+function canvasTex(key: string, w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat?: [number, number]) {
+  let t = texCache.get(key);
+  if (!t) {
+    const c = document.createElement("canvas"); c.width = w; c.height = h;
+    draw(c.getContext("2d")!);
+    t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+    texCache.set(key, t);
+  }
+  return t;
+}
+/** Glass facade: mullion grid with a mix of warm-lit and dark panes. */
+function facade(key: string, cols: number, rows: number, tint = "#5f8296") {
+  return canvasTex(`f-${key}`, 256, 256, (g) => {
+    g.fillStyle = "#8d9497"; g.fillRect(0, 0, 256, 256);
+    const cw = 256 / cols, rh = 256 / rows;
+    let n = key.length * 7;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+      n = (n * 9301 + 49297) % 233280; const lit = n / 233280 > 0.72;
+      const gr = g.createLinearGradient(0, y * rh, 0, (y + 1) * rh);
+      gr.addColorStop(0, lit ? "#ffe9b0" : tint); gr.addColorStop(1, lit ? "#f2c66d" : "#22394a");
+      g.fillStyle = gr; g.fillRect(x * cw + 1.5, y * rh + 2, cw - 3, rh - 4);
+    }
+  });
+}
+function sign(text: string, color: string) {
+  return canvasTex(`s-${text}`, 512, 128, (g) => {
+    g.fillStyle = "#12130e"; g.fillRect(0, 0, 512, 128);
+    g.fillStyle = color; g.fillRect(0, 112, 512, 16);
+    g.font = "700 60px Rubik, Arial, sans-serif"; g.fillStyle = "#f4f6f2"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text.toUpperCase(), 256, 58, 480);
+  });
+}
+const grassTex = () => canvasTex("grass", 256, 256, (g) => {
+  g.fillStyle = "#4a7a52"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = ["#3f6e47", "#558a5c", "#4f8256", "#61955f"][i % 4]; g.fillRect((i * 7919) % 256, (i * 104729) % 256, 2, 3); }
+}, [18, 18]);
+const asphaltTex = () => canvasTex("asphalt", 256, 256, (g) => {
+  g.fillStyle = "#2a2b2d"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9000; i++) { const v = 30 + ((i * 7919) % 30); g.fillStyle = `rgb(${v},${v},${v + 2})`; g.fillRect((i * 104729) % 256, (i * 1299709) % 256, 1.5, 1.5); }
+}, [10, 10]);
+const paveTex = () => canvasTex("pave", 128, 128, (g) => {
+  g.fillStyle = "#b9bbb4"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#9a9c95"; g.lineWidth = 2;
+  for (let i = 0; i <= 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 128); g.moveTo(0, i); g.lineTo(128, i); g.stroke(); }
+}, [3, 3]);
+
 function Turbine({ position }: { position: [number, number, number] }) {
   const blades = useRef<THREE.Group>(null);
-  useFrame((_, d) => { if (blades.current) blades.current.rotation.z += d * 1.4; });
+  useFrame((_, d) => { if (blades.current) blades.current.rotation.z += d * 1.1; });
+  const white = <meshStandardMaterial color="#eef0ec" roughness={0.35} />;
   return (
-    <group position={position}>
-      <mesh position={[0, 1.6, 0]}><cylinderGeometry args={[0.05, 0.09, 3.2, 8]} /><meshStandardMaterial color="#f4f6f2" /></mesh>
-      <group ref={blades} position={[0, 3.2, 0.12]}>
+    <group position={position} scale={1.25}>
+      <mesh position={[0, 1.7, 0]}><cylinderGeometry args={[0.04, 0.1, 3.4, 16]} />{white}</mesh>
+      <RoundedBox args={[0.18, 0.16, 0.42]} radius={0.06} position={[0, 3.42, 0]}>{white}</RoundedBox>
+      <group ref={blades} position={[0, 3.42, 0.24]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}><coneGeometry args={[0.07, 0.16, 16]} />{white}</mesh>
         {[0, 1, 2].map((i) => (
-          <mesh key={i} rotation={[0, 0, (i * 2 * Math.PI) / 3]} position={[0, 0, 0]}>
-            <boxGeometry args={[0.08, 1.5, 0.02]} />
-            <meshStandardMaterial color="#f4f6f2" />
-          </mesh>
+          <group key={i} rotation={[0, 0, (i * 2 * Math.PI) / 3]}>
+            <mesh position={[0, 0.85, 0]} scale={[1, 1, 0.25]}><cylinderGeometry args={[0.015, 0.06, 1.6, 8]} />{white}</mesh>
+          </group>
         ))}
       </group>
+      <mesh position={[0, 3.52, -0.1]}><sphereGeometry args={[0.025]} /><meshBasicMaterial color="#ff3030" toneMapped={false} /></mesh>
     </group>
   );
 }
 
-function Tree({ position, s = 1 }: { position: [number, number, number]; s?: number }) {
+/** Pine or broadleaf, with several leaf clumps and a little colour variation. */
+function Tree({ position, s = 1, kind = 0 }: { position: [number, number, number]; s?: number; kind?: number }) {
+  const shade = ["#3d6b45", "#4b7d4f", "#567f3f", "#2f5a3c"][kind % 4];
+  const leaf = <meshStandardMaterial color={shade} roughness={0.9} />;
+  if (kind % 2 === 0) return (
+    <group position={position} scale={s}>
+      <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.04, 0.07, 0.6, 8]} /><meshStandardMaterial color="#5a4632" roughness={1} /></mesh>
+      {[[0.55, 0.42, 0.7], [0.9, 0.34, 0.6], [1.2, 0.25, 0.5], [1.45, 0.15, 0.4]].map(([y, r, h], i) => (
+        <mesh key={i} position={[0, y, 0]}><coneGeometry args={[r, h, 10]} />{leaf}</mesh>
+      ))}
+    </group>
+  );
   return (
     <group position={position} scale={s}>
-      <mesh position={[0, 0.25, 0]}><cylinderGeometry args={[0.05, 0.07, 0.5, 6]} /><meshStandardMaterial color="#5a4632" /></mesh>
-      <mesh position={[0, 0.8, 0]} castShadow><coneGeometry args={[0.35, 0.9, 7]} /><meshStandardMaterial color="#5c927a" flatShading /></mesh>
-      <mesh position={[0, 1.15, 0]}><coneGeometry args={[0.25, 0.6, 7]} /><meshStandardMaterial color="#7fb878" flatShading /></mesh>
+      <mesh position={[0, 0.35, 0]}><cylinderGeometry args={[0.04, 0.07, 0.7, 8]} /><meshStandardMaterial color="#5a4632" roughness={1} /></mesh>
+      {[[0, 0.95, 0, 0.38], [0.2, 0.82, 0.1, 0.28], [-0.18, 0.86, -0.08, 0.3], [0.04, 1.18, -0.05, 0.26]].map(([x, y, z, r], i) => (
+        <mesh key={i} position={[x, y, z]}><icosahedronGeometry args={[r, 1]} />{leaf}</mesh>
+      ))}
     </group>
   );
 }
 
-/** One building per district; each has its own silhouette. */
+function LampPost({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, 0.55, 0]}><cylinderGeometry args={[0.02, 0.03, 1.1, 8]} /><meshStandardMaterial color="#30302e" metalness={0.6} /></mesh>
+      <mesh position={[0, 1.12, 0]}><boxGeometry args={[0.16, 0.04, 0.08]} /><meshStandardMaterial color="#30302e" /></mesh>
+      <mesh position={[0, 1.09, 0]}><boxGeometry args={[0.12, 0.01, 0.06]} /><meshBasicMaterial color="#fff4d6" toneMapped={false} /></mesh>
+    </group>
+  );
+}
+
+/** Covered grandstand with a crowd made of coloured dots. */
+function Grandstand() {
+  const crowd = useMemo(() => canvasTex("crowd", 256, 64, (g) => {
+    g.fillStyle = "#3a3b3d"; g.fillRect(0, 0, 256, 64);
+    const c = ["#f4f6f2", "#9bcb90", "#3a7bd5", "#d81721", "#f6e05e", "#12130e", "#feac5e"];
+    for (let i = 0; i < 700; i++) { g.fillStyle = c[i % c.length]; g.beginPath(); g.arc((i * 37) % 256, 4 + ((i * 13) % 58), 2.2, 0, 7); g.fill(); }
+  }), []);
+  const a = Math.PI * 0.5 - 0.35;
+  return (
+    <group rotation={[0, -a, 0]}>
+      <group position={[RING - 3.3, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+        <mesh position={[0, 0.45, 0.25]} rotation={[-0.5, 0, 0]}><planeGeometry args={[4.2, 1.1]} /><meshStandardMaterial map={crowd} /></mesh>
+        <mesh position={[0, 0.45, -0.05]}><boxGeometry args={[4.3, 0.9, 0.2]} /><meshStandardMaterial color="#d9dbd5" /></mesh>
+        <mesh position={[0, 1.25, 0.35]} rotation={[0.15, 0, 0]}><boxGeometry args={[4.5, 0.05, 1.2]} /><meshStandardMaterial color="#f4f6f2" metalness={0.3} /></mesh>
+        {[-2, 0, 2].map((x) => <mesh key={x} position={[x, 0.65, -0.05]}><cylinderGeometry args={[0.03, 0.03, 1.3, 8]} /><meshStandardMaterial color="#30302e" /></mesh>)}
+      </group>
+    </group>
+  );
+}
+
+/** Real-looking architecture: glass and concrete, lit windows, signage, rooftop plant. */
 function Building({ d, hovered }: { d: District; hovered: boolean }) {
-  const glow = <meshStandardMaterial color={d.color} emissive={d.color} emissiveIntensity={hovered ? 1.4 : 0.55} toneMapped={false} />;
-  const wall = <meshStandardMaterial color="#f4f6f2" roughness={0.4} />;
-  const dark = <meshStandardMaterial color="#1f2a22" roughness={0.3} metalness={0.4} />;
+  const glow = <meshStandardMaterial color={d.color} emissive={d.color} emissiveIntensity={hovered ? 1.4 : 0.5} toneMapped={false} />;
+  const concrete = <meshStandardMaterial color="#e4e5df" roughness={0.85} />;
+  const steel = <meshStandardMaterial color="#5d6466" metalness={0.8} roughness={0.35} />;
+  const glass = (k: string, c: number, r: number) => <meshPhysicalMaterial map={facade(k, c, r)} metalness={0.25} roughness={0.08} clearcoat={1} emissiveMap={facade(k, c, r)} emissive="#ffffff" emissiveIntensity={hovered ? 0.45 : 0.18} />;
+  const Sign = ({ y, z = 0.01, w = 1.6 }: { y: number; z?: number; w?: number }) => (
+    <mesh position={[0, y, z]}><planeGeometry args={[w, w / 4]} /><meshBasicMaterial map={sign(d.label, d.color)} toneMapped={false} /></mesh>
+  );
+  const Box = ({ args, pos, k, c, r }: { args: [number, number, number]; pos: [number, number, number]; k: string; c: number; r: number }) => (
+    <mesh position={pos}><boxGeometry args={args} />{glass(k, c, r)}</mesh>
+  );
+  const Roof = ({ y, w, dpt }: { y: number; w: number; dpt: number }) => (
+    <group position={[0, y, 0]}>
+      <mesh><boxGeometry args={[w + 0.06, 0.06, dpt + 0.06]} />{concrete}</mesh>
+      <mesh position={[w * 0.2, 0.12, -dpt * 0.15]}><boxGeometry args={[w * 0.25, 0.18, dpt * 0.3]} />{steel}</mesh>
+      <mesh position={[-w * 0.22, 0.06, dpt * 0.1]} rotation={[-0.3, 0, 0]}><boxGeometry args={[w * 0.35, 0.02, dpt * 0.4]} /><meshStandardMaterial color="#1e3a5f" metalness={0.6} roughness={0.2} /></mesh>
+    </group>
+  );
   switch (d.key) {
-    case "cars": return (
+    case "cars": return ( // glass car showroom with cars inside
       <group>
-        <RoundedBox args={[2.6, 1.3, 1.8]} radius={0.12} position={[0, 0.65, 0]}><meshPhysicalMaterial color="#cfe9d4" transmission={0.6} roughness={0.05} thickness={0.4} transparent opacity={0.55} /></RoundedBox>
-        <mesh position={[0, 1.36, 0]}><boxGeometry args={[2.8, 0.1, 2]} />{glow}</mesh>
-        <group position={[0, 0.05, 0]} rotation={[0, 0.6, 0]}><EvCar color="#9bcb90" scale={0.38} /></group>
+        <mesh position={[0, 0.03, 0]}><boxGeometry args={[3, 0.06, 2.2]} /><meshStandardMaterial map={paveTex()} /></mesh>
+        <mesh position={[0, 0.7, 0]}><boxGeometry args={[2.7, 1.3, 1.9]} /><meshPhysicalMaterial color="#dff1f0" transmission={0.85} roughness={0.04} thickness={0.2} transparent opacity={0.35} /></mesh>
+        {[-1.33, -0.44, 0.44, 1.33].map((x) => <mesh key={x} position={[x, 0.7, 0.96]}><boxGeometry args={[0.04, 1.3, 0.04]} />{steel}</mesh>)}
+        <mesh position={[0, 1.42, 0]}><boxGeometry args={[3, 0.14, 2.2]} />{concrete}</mesh>
+        <Sign y={1.42} z={1.11} w={1.9} />
+        <group position={[-0.55, 0.07, 0]} rotation={[0, 0.5, 0]}><EvCar color="#9bcb90" scale={0.3} /></group>
+        <group position={[0.65, 0.07, -0.2]} rotation={[0, -0.4, 0]}><EvCar color="#f4f6f2" scale={0.3} glow={false} /></group>
       </group>
     );
-    case "finance": return (
+    case "finance": return ( // stone bank with columns and a glass tower behind
       <group>
-        <mesh position={[0, 0.15, 0]}><boxGeometry args={[2.2, 0.3, 1.6]} />{wall}</mesh>
-        {[-0.8, -0.27, 0.27, 0.8].map((x) => <mesh key={x} position={[x, 0.9, 0.6]}><cylinderGeometry args={[0.1, 0.1, 1.2, 12]} />{wall}</mesh>)}
-        <mesh position={[0, 0.9, -0.1]}><boxGeometry args={[1.9, 1.2, 1.1]} />{wall}</mesh>
-        <mesh position={[0, 1.75, 0.1]} rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[1.6, 0.6, 4]} />{wall}</mesh>
-        <Float speed={3} floatIntensity={0.6}><mesh position={[0, 2.6, 0.1]}><torusGeometry args={[0.32, 0.08, 12, 32]} />{glow}</mesh></Float>
+        <mesh position={[0, 0.1, 0.1]}><boxGeometry args={[2.4, 0.2, 1.7]} />{concrete}</mesh>
+        {[0, 1, 2].map((i) => <mesh key={i} position={[0, 0.22 + i * 0.05, 0.95 - i * 0.07]}><boxGeometry args={[1.6, 0.05, 0.12]} />{concrete}</mesh>)}
+        {[-0.75, -0.25, 0.25, 0.75].map((x) => (
+          <group key={x} position={[x, 0, 0.72]}>
+            <mesh position={[0, 0.85, 0]}><cylinderGeometry args={[0.08, 0.09, 1.2, 16]} />{concrete}</mesh>
+            <mesh position={[0, 1.48, 0]}><boxGeometry args={[0.22, 0.06, 0.22]} />{concrete}</mesh>
+          </group>
+        ))}
+        <mesh position={[0, 1.6, 0.4]}><boxGeometry args={[2, 0.2, 0.9]} />{concrete}</mesh>
+        <mesh position={[0, 1.78, 0.75]} rotation={[0, 0, Math.PI / 4]} scale={[1, 0.28, 1]}><boxGeometry args={[1.4, 1.4, 0.15]} />{concrete}</mesh>
+        <Sign y={1.6} z={0.86} w={1.5} />
+        <Box args={[1.3, 2.8, 1]} pos={[0, 1.6, -0.45]} k="bank" c={6} r={12} />
+        <Roof y={3.03} w={1.3} dpt={1} />
+        <Float speed={3} floatIntensity={0.5}><mesh position={[0, 3.6, -0.45]}><torusGeometry args={[0.25, 0.06, 12, 32]} />{glow}</mesh></Float>
       </group>
     );
-    case "rebecca": return (
+    case "rebecca": return ( // round glass studio with a dome
       <group>
-        <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[0.9, 1.05, 1.8, 6]} /><meshStandardMaterial color="#e6f6f3" /></mesh>
-        <mesh position={[0, 2.05, 0]}><sphereGeometry args={[0.75, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshPhysicalMaterial color="#4fc0b4" transmission={0.4} roughness={0.1} transparent opacity={0.8} /></mesh>
-        <Float speed={2} floatIntensity={0.8}><mesh position={[0, 3.0, 0]}><icosahedronGeometry args={[0.28, 1]} />{glow}</mesh></Float>
+        <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[1.25, 1.3, 0.1, 40]} />{concrete}</mesh>
+        <mesh position={[0, 0.9, 0]}><cylinderGeometry args={[0.95, 0.95, 1.6, 40, 1, true]} />{glass("rebecca", 16, 6)}</mesh>
+        <mesh position={[0, 1.72, 0]}><cylinderGeometry args={[1.02, 1.02, 0.08, 40]} />{concrete}</mesh>
+        <mesh position={[0, 1.76, 0]}><sphereGeometry args={[0.92, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshPhysicalMaterial color="#bfeee8" transmission={0.6} roughness={0.05} metalness={0.1} transparent opacity={0.7} /></mesh>
+        <Sign y={0.3} z={0.98} w={1.4} />
+        <Float speed={2} floatIntensity={0.6}><mesh position={[0, 3.0, 0]}><icosahedronGeometry args={[0.22, 1]} />{glow}</mesh></Float>
       </group>
     );
-    case "charge": return (
+    case "charge": return ( // solar canopy with real-looking chargers and parked EVs
       <group>
-        <mesh position={[0, 0.05, 0]}><boxGeometry args={[2.6, 0.1, 1.6]} />{dark}</mesh>
-        <mesh position={[0, 1.4, 0]}><boxGeometry args={[2.8, 0.08, 1.8]} /><meshStandardMaterial color="#1e3a5f" metalness={0.5} roughness={0.2} /></mesh>
-        {[-1.2, 1.2].map((x) => <mesh key={x} position={[x, 0.72, 0]}><boxGeometry args={[0.08, 1.3, 0.08]} />{wall}</mesh>)}
-        {[-0.6, 0, 0.6].map((x) => (
-          <group key={x} position={[x, 0, -0.4]}>
-            <RoundedBox args={[0.3, 0.9, 0.22]} radius={0.06} position={[0, 0.5, 0]}><meshStandardMaterial color="#f4f6f2" /></RoundedBox>
-            <mesh position={[0, 0.75, 0.12]}><boxGeometry args={[0.18, 0.18, 0.02]} />{glow}</mesh>
+        <mesh position={[0, 0.03, 0]}><boxGeometry args={[2.8, 0.06, 1.9]} /><meshStandardMaterial map={asphaltTex()} /></mesh>
+        {[-0.9, 0, 0.9].map((x) => <mesh key={`b${x}`} position={[x + 0.45, 0.065, 0.15]}><boxGeometry args={[0.03, 0.005, 1]} /><meshBasicMaterial color="#f4f6f2" /></mesh>)}
+        {[-1.25, 1.25].flatMap((x) => [-0.75, 0.75].map((z) => <mesh key={`${x}${z}`} position={[x, 0.75, z]}><cylinderGeometry args={[0.04, 0.04, 1.4, 10]} />{steel}</mesh>))}
+        <mesh position={[0, 1.48, 0]} rotation={[0.12, 0, 0]}><boxGeometry args={[2.9, 0.05, 1.9]} />{steel}</mesh>
+        {[-1, -0.33, 0.33, 1].flatMap((x) => [-0.45, 0.45].map((z) => (
+          <mesh key={`p${x}${z}`} position={[x, 1.52, z]} rotation={[0.12, 0, 0]}><boxGeometry args={[0.62, 0.02, 0.86]} /><meshPhysicalMaterial color="#1b2f55" metalness={0.7} roughness={0.12} clearcoat={1} /></mesh>
+        )))}
+        <Sign y={1.3} z={0.96} w={1.4} />
+        {[-0.9, 0, 0.9].map((x) => (
+          <group key={x} position={[x, 0, -0.75]}>
+            <RoundedBox args={[0.22, 0.75, 0.16]} radius={0.04} position={[0, 0.42, 0]}><meshStandardMaterial color="#f4f6f2" roughness={0.3} /></RoundedBox>
+            <mesh position={[0, 0.6, 0.085]}><planeGeometry args={[0.14, 0.14]} />{glow}</mesh>
+          </group>
+        ))}
+        <group position={[-0.45, 0.07, 0.1]} rotation={[0, Math.PI / 2, 0]}><EvCar color="#3a7bd5" scale={0.27} glow={false} /></group>
+        <group position={[0.45, 0.07, 0.1]} rotation={[0, Math.PI / 2, 0]}><EvCar color="#f4f6f2" scale={0.27} glow={false} /></group>
+      </group>
+    );
+    case "extras": return ( // test drive pit building with garage doors and a cone course
+      <group>
+        <mesh position={[0, 0.03, 0.3]}><boxGeometry args={[2.8, 0.06, 1.6]} /><meshStandardMaterial map={asphaltTex()} /></mesh>
+        <Box args={[2.4, 0.9, 0.9]} pos={[0, 0.45, -0.6]} k="pits" c={10} r={3} />
+        {[-0.8, 0, 0.8].map((x) => <mesh key={x} position={[x, 0.32, -0.14]}><planeGeometry args={[0.6, 0.6]} /><meshStandardMaterial color="#30302e" metalness={0.6} roughness={0.4} /></mesh>)}
+        <Roof y={0.93} w={2.4} dpt={0.9} />
+        <Sign y={0.78} z={-0.13} w={1.5} />
+        {[-1, -0.5, 0, 0.5, 1].map((x, i) => (
+          <mesh key={x} position={[x, 0.13, 0.55 + (i % 2) * 0.3]}><coneGeometry args={[0.06, 0.16, 12]} /><meshStandardMaterial color="#ff7a1a" /></mesh>
+        ))}
+        <group position={[0, 0.07, 0.45]} rotation={[0, 0.3, 0]}><EvCar color="#feac5e" scale={0.28} glow={false} /></group>
+      </group>
+    );
+    case "protect": return ( // office tower
+      <group>
+        <mesh position={[0, 0.05, 0]}><boxGeometry args={[1.9, 0.1, 1.9]} /><meshStandardMaterial map={paveTex()} /></mesh>
+        <mesh position={[0, 0.35, 0]}><boxGeometry args={[1.5, 0.5, 1.5]} />{concrete}</mesh>
+        <Box args={[1.3, 2.6, 1.3]} pos={[0, 1.9, 0]} k="protect" c={6} r={14} />
+        {[-0.66, 0.66].flatMap((x) => [-0.66, 0.66].map((z) => <mesh key={`${x}${z}`} position={[x, 1.9, z]}><boxGeometry args={[0.06, 2.6, 0.06]} />{concrete}</mesh>))}
+        <Roof y={3.23} w={1.3} dpt={1.3} />
+        <Sign y={0.35} z={0.76} w={1.3} />
+        <mesh position={[0, 3.6, 0]}><cylinderGeometry args={[0.015, 0.015, 0.7, 6]} />{steel}</mesh>
+        <mesh position={[0, 3.97, 0]}><sphereGeometry args={[0.05]} />{glow}</mesh>
+      </group>
+    );
+    case "compare": return ( // three towers of different heights, like a range chart
+      <group>
+        <mesh position={[0, 0.05, 0]}><boxGeometry args={[2, 0.1, 1.3]} /><meshStandardMaterial map={paveTex()} /></mesh>
+        {[[-0.6, 1.6, "#3a7bd5"], [0, 2.7, "#9bcb90"], [0.6, 3.6, "#feac5e"]].map(([x, h, c], i) => (
+          <group key={i} position={[x as number, 0, 0]}>
+            <Box args={[0.5, h as number, 0.6]} pos={[0, (h as number) / 2 + 0.1, 0]} k={`range${i}`} c={3} r={Math.round((h as number) * 5)} />
+            <mesh position={[0, (h as number) + 0.12, 0]}><boxGeometry args={[0.52, 0.05, 0.62]} /><meshStandardMaterial color={c as string} emissive={c as string} emissiveIntensity={hovered ? 1.2 : 0.5} toneMapped={false} /></mesh>
+          </group>
+        ))}
+        <Sign y={0.4} z={0.66} w={1.5} />
+      </group>
+    );
+    case "petrol": return ( // forecourt with canopy and pumps
+      <group>
+        <mesh position={[0, 0.03, 0]}><boxGeometry args={[2.8, 0.06, 2]} /><meshStandardMaterial map={paveTex()} /></mesh>
+        <Box args={[1.8, 0.8, 0.7]} pos={[0, 0.45, -0.6]} k="kiosk" c={8} r={2} />
+        <Roof y={0.88} w={1.8} dpt={0.7} />
+        {[-0.9, 0.9].map((x) => <mesh key={x} position={[x, 0.65, 0.4]}><boxGeometry args={[0.1, 1.2, 0.1]} />{concrete}</mesh>)}
+        <mesh position={[0, 1.3, 0.4]}><boxGeometry args={[2.4, 0.16, 1.1]} /><meshStandardMaterial color="#f4f6f2" /></mesh>
+        <mesh position={[0, 1.3, 0.96]}><boxGeometry args={[2.4, 0.06, 0.01]} />{glow}</mesh>
+        <Sign y={1.3} z={0.97} w={1.5} />
+        {[-0.45, 0.45].map((x) => (
+          <group key={x} position={[x, 0, 0.4]}>
+            <mesh position={[0, 0.1, 0]}><boxGeometry args={[0.35, 0.08, 0.2]} />{concrete}</mesh>
+            <RoundedBox args={[0.2, 0.55, 0.14]} radius={0.03} position={[0, 0.42, 0]}><meshStandardMaterial color="#d9d9d6" /></RoundedBox>
+            <mesh position={[0, 0.55, 0.075]}><planeGeometry args={[0.12, 0.08]} /><meshBasicMaterial color="#0e171c" /></mesh>
           </group>
         ))}
       </group>
     );
-    case "extras": return (
+    default: return ( // ChatGPT pavilion: glass cube with a floating knot
       <group>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}><torusGeometry args={[0.95, 0.22, 8, 40]} />{dark}</mesh>
-        <mesh position={[0, 0.9, -1.15]}><boxGeometry args={[1.8, 0.5, 0.1]} />{glow}</mesh>
-        <mesh position={[-0.85, 0.45, -1.15]}><boxGeometry args={[0.08, 0.9, 0.08]} />{wall}</mesh>
-        <mesh position={[0.85, 0.45, -1.15]}><boxGeometry args={[0.08, 0.9, 0.08]} />{wall}</mesh>
-      </group>
-    );
-    case "protect": return (
-      <group>
-        <mesh position={[0, 1.1, 0]}><boxGeometry args={[1.4, 2.2, 1.4]} />{wall}</mesh>
-        <Float speed={2} floatIntensity={0.5} rotationIntensity={0.4}>
-          <mesh position={[0, 2.85, 0]} scale={[1, 1.15, 0.35]}><sphereGeometry args={[0.45, 20, 16]} />{glow}</mesh>
+        <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[1.1, 1.15, 0.1, 40]} /><meshStandardMaterial map={paveTex()} /></mesh>
+        <mesh position={[0, 0.7, 0]}><boxGeometry args={[1.3, 1.2, 1.3]} /><meshPhysicalMaterial color="#e4f5df" transmission={0.85} roughness={0.03} thickness={0.3} transparent opacity={0.35} /></mesh>
+        <mesh position={[0, 1.33, 0]}><boxGeometry args={[1.45, 0.08, 1.45]} />{concrete}</mesh>
+        <Sign y={0.25} z={0.66} w={1.2} />
+        <Float speed={2.5} rotationIntensity={0.6} floatIntensity={0.4}>
+          <mesh position={[0, 0.75, 0]}><torusKnotGeometry args={[0.28, 0.08, 120, 16]} /><meshPhysicalMaterial color="#c3e6b9" emissive="#5c927a" emissiveIntensity={hovered ? 1 : 0.4} metalness={0.3} roughness={0.15} /></mesh>
         </Float>
-        {[0.5, 1.1, 1.7].map((y) => <mesh key={y} position={[0, y, 0.71]}><boxGeometry args={[1.0, 0.18, 0.02]} /><meshStandardMaterial color="#9fc3ec" emissive="#3a7bd5" emissiveIntensity={0.3} /></mesh>)}
-      </group>
-    );
-    case "compare": return (
-      <group>
-        {[[-0.5, 1.4], [0, 2.4], [0.5, 3.2]].map(([x, h], i) => (
-          <mesh key={i} position={[x, h / 2, 0]}><boxGeometry args={[0.42, h, 0.42]} />
-            <meshStandardMaterial color={["#3a7bd5", "#9bcb90", "#feac5e"][i]} emissive={["#3a7bd5", "#9bcb90", "#feac5e"][i]} emissiveIntensity={hovered ? 0.9 : 0.35} toneMapped={false} />
-          </mesh>
-        ))}
-      </group>
-    );
-    case "petrol": return (
-      <group>
-        <mesh position={[0, 0.45, -0.3]}><boxGeometry args={[2, 0.9, 1]} /><meshStandardMaterial color="#d9d9d6" /></mesh>
-        <mesh position={[0, 1.15, 0.2]}><boxGeometry args={[2.3, 0.1, 1.6]} /><meshStandardMaterial color="#30302e" /></mesh>
-        {[-0.5, 0.5].map((x) => <mesh key={x} position={[x, 0.5, 0.55]}><boxGeometry args={[0.25, 1, 0.2]} />{glow}</mesh>)}
-      </group>
-    );
-    default: return ( // chatgpt portal
-      <group>
-        <Float speed={2.5} rotationIntensity={0.6} floatIntensity={0.6}>
-          <mesh position={[0, 1.5, 0]}><torusKnotGeometry args={[0.55, 0.16, 120, 16]} /><meshPhysicalMaterial color="#c3e6b9" emissive="#5c927a" emissiveIntensity={hovered ? 1 : 0.4} metalness={0.3} roughness={0.15} /></mesh>
-        </Float>
-        <mesh position={[0, 0.1, 0]}><cylinderGeometry args={[0.9, 1, 0.2, 32]} />{dark}</mesh>
       </group>
     );
   }
@@ -408,8 +563,8 @@ function Plot({ d, onGo, active, setActive, passing, labels }: { d: District; on
   return (
     <group position={[Math.cos(a) * PLOT, 0, Math.sin(a) * PLOT]} rotation={[0, -a - Math.PI / 2, 0]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.011, 0]}>
-        <circleGeometry args={[1.75, 40]} />
-        <meshStandardMaterial color={hovered ? d.color : "#2c4a35"} emissive={d.color} emissiveIntensity={hovered ? 0.5 : 0.08} />
+        <ringGeometry args={[1.62, 1.75, 48]} />
+        <meshBasicMaterial color={d.color} toneMapped={false} transparent opacity={hovered ? 1 : 0.35} />
       </mesh>
       <group ref={g} onPointerOver={over} onPointerOut={out} onClick={(e) => { e.stopPropagation(); onGo(d); }}>
         <Building d={d} hovered={hovered} />
@@ -460,8 +615,8 @@ function Island() {
   return (
     <group>
       <mesh position={[0, -0.62, 0]}><cylinderGeometry args={[14.6, 13.6, 1.2, 64]} /><meshStandardMaterial color="#12130e" /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[14.6, 64]} /><meshStandardMaterial color="#3f6e4f" /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><ringGeometry args={[RING - 1.2, RING + 1.2, 96]} /><meshStandardMaterial color="#26272a" roughness={0.9} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[14.6, 64]} /><meshStandardMaterial map={grassTex()} roughness={1} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><ringGeometry args={[RING - 1.2, RING + 1.2, 120]} /><meshStandardMaterial map={asphaltTex()} roughness={0.85} /></mesh>
       {/* red and white racing kerbs */}
       {dashes.map((a, i) => [RING + 1.28, RING - 1.28].map((r) => (
         <mesh key={`${i}-${r}`} rotation={[-Math.PI / 2, 0, -a]} position={[Math.cos(a) * r, 0.014, Math.sin(a) * r]}>
@@ -473,7 +628,15 @@ function Island() {
       {/* glowing outer edge */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.013, 0]}><ringGeometry args={[RING + 1.4, RING + 1.47, 120]} /><meshBasicMaterial color="#9bcb90" toneMapped={false} /></mesh>
       <StartLine />
-      {trees.map(([x, y, z, s], i) => <Tree key={i} position={[x, y, z]} s={s} />)}
+      {trees.map(([x, y, z, s], i) => <Tree key={i} position={[x, y, z]} s={s} kind={(i * 7) % 4} />)}
+      {Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2 + 0.13; return <LampPost key={i} position={[Math.cos(a) * (RING + 1.75), 0, Math.sin(a) * (RING + 1.75)]} />; })}
+      <Grandstand />
+      {/* rolling hills on the far edge */}
+      {[[-9, -10.5, 2.6], [-3, -12.8, 2.2], [6.5, -11.4, 3], [11.5, -6, 2]].map(([x, z, r], i) => (
+        <mesh key={i} position={[x, -0.2, z]} scale={[1.4, 0.45, 1]}><sphereGeometry args={[r, 24, 16]} /><meshStandardMaterial color={["#456f4a", "#3f6845", "#4b774f", "#41704a"][i]} roughness={1} /></mesh>
+      ))}
+      {/* infield lake */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[3.4, 0.02, 2.6]} scale={[1.4, 0.8, 1]}><circleGeometry args={[1, 40]} /><meshPhysicalMaterial color="#2c5d6e" roughness={0.05} metalness={0.3} clearcoat={1} /></mesh>
       {[[-4.2, 0, -12.6], [0.2, 0, -13.4], [4.4, 0, -12.4]].map((p, i) => <Turbine key={i} position={p as [number, number, number]} />)}
     </group>
   );
