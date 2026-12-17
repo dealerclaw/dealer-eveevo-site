@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { planSearch } from "@/lib/rebeccaSearch";
 const EvCity = lazy(() => import("@/components/eveevo/EvCity"));
 import { Link, useLocation } from "wouter";
-import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { ArrowRight, Search, Sparkles, ShieldCheck, Zap, MessageCircle, Fuel } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";
@@ -45,28 +45,74 @@ const EXAMPLES = [
 ];
 
 /** The hero's AI box: plain English in, the right cars out. */
+type AiResult = { reply: string; lookFor: string[]; models: { make: string; model: string; href: string }[]; cars: { id: number; make: string; model: string; year: number | null; price: string | number | null; mileage: number | null; realRange: number | null; imageUrl: string | null }[]; href: string };
+
 function RebeccaAsk() {
   const [, navigate] = useLocation();
   const [q, setQ] = useState("");
   const [ex, setEx] = useState(0);
+  const [result, setResult] = useState<AiResult | null>(null);
+  const ask = trpc.rebecca.searchPlan.useMutation();
   useEffect(() => { const t = setInterval(() => setEx((i) => (i + 1) % EXAMPLES.length), 3200); return () => clearInterval(t); }, []);
-  const plan = q.trim() ? planSearch(q) : null;
+  const plan = q.trim() && !ask.isPending && !result ? planSearch(q) : null;
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = (q || EXAMPLES[ex]).trim();
+    if (!q) setQ(text);
+    setResult(null);
+    try {
+      const r = await ask.mutateAsync({ query: text });
+      if (r.ok) { setResult(r); return; }
+    } catch { /* fall back below */ }
+    navigate(planSearch(text).href); // AI unavailable: use the quick search
+  };
+  const gbp = (v: unknown) => (v == null || v === "" ? "" : `£${Number(v).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`);
   return (
-    <form onSubmit={(e) => { e.preventDefault(); navigate(planSearch(q || EXAMPLES[ex]).href); }} className="w-full max-w-xl">
+    <form onSubmit={submit} className="w-full max-w-xl">
       <div className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_20px_60px_-20px_rgba(155,203,144,.6)] ring-1 ring-white/20">
-        <img src="/app/rebecca-icon.webp" alt="" className="ml-1 h-10 w-10 shrink-0 rounded-full object-cover" />
+        <img src="/app/rebecca-avatar.webp" alt="Rebecca" className="ml-1 h-11 w-11 shrink-0 rounded-full bg-[#4fc0b4] object-cover ring-2 ring-[#4fc0b4]/40" />
         <input
-          value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tell Rebecca what car you need"
+          value={q} onChange={(e) => { setQ(e.target.value); setResult(null); }} aria-label="Tell Rebecca what car you need"
           placeholder={EXAMPLES[ex]}
           className="min-w-0 flex-1 bg-transparent px-1 py-2 text-[#12130e] outline-none placeholder:text-[#9a9a96]"
         />
-        <button type="submit" className="shrink-0 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-3 font-semibold text-white shadow-md transition-transform hover:scale-[1.03] md:px-5">
-          <span className="hidden sm:inline">Find Next Car</span><Search className="h-5 w-5 sm:hidden" />
+        <button type="submit" disabled={ask.isPending} className="shrink-0 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-3 font-semibold text-white shadow-md transition-transform hover:scale-[1.03] disabled:opacity-70 md:px-5">
+          <span className="hidden sm:inline">{ask.isPending ? "Thinking…" : "Ask Rebecca"}</span><Search className="h-5 w-5 sm:hidden" />
         </button>
       </div>
       <div className="mt-2 min-h-7 text-sm text-white/75">
         {plan && <span>Rebecca will look for: {plan.summary.map((t) => <span key={t} className="ml-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[#c3e6b9]">{t}</span>)}</span>}
+        {ask.isPending && (
+          <span className="inline-flex items-center gap-2 text-[#c3e6b9]">
+            <span className="flex gap-1">{[0, 1, 2].map((i) => <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#9bcb90]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }} />)}</span>
+            Rebecca is thinking about what suits you…
+          </span>
+        )}
       </div>
+      <AnimatePresence>
+        {result && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-2 rounded-2xl bg-white/95 p-4 text-[#12130e] shadow-2xl ring-1 ring-white/30 backdrop-blur">
+            <p className="flex items-start gap-3 text-[15px] leading-relaxed"><img src="/app/rebecca-avatar.webp" alt="Rebecca" className="h-9 w-9 shrink-0 rounded-full bg-[#4fc0b4] object-cover" />{result.reply}</p>
+            {result.lookFor.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">{result.lookFor.map((t) => <span key={t} className="rounded-full bg-[#9bcb90]/20 px-2.5 py-1 text-xs font-medium text-[#3d6b55]">{t}</span>)}</div>
+            )}
+            {result.cars.length > 0 ? (
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {result.cars.slice(0, 3).map((c) => (
+                  <Link key={c.id} href={`/cars/${c.id}`} className="group overflow-hidden rounded-xl bg-white ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+                    <img src={c.imageUrl || "/app/green-car.webp"} onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/app/green-car.webp"; }} alt={`${c.make} ${c.model}`} className="h-20 w-full object-cover" />
+                    <span className="block px-2 pt-1.5 text-xs font-semibold leading-tight">{c.year ? `${c.year} ` : ""}{c.make} {c.model}</span>
+                    <span className="block px-2 pb-2 text-xs text-[#5c927a]">{gbp(c.price)}{c.realRange ? ` · ${c.realRange} mi` : ""}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : result.models.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">{result.models.map((m) => <Link key={m.href} href={m.href} className="rounded-lg bg-[#12130e] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#30302e]">{m.make} {m.model}</Link>)}</div>
+            )}
+            <Link href={result.href} className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-2 text-sm font-semibold text-white">See all matching cars →</Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </form>
   );
 }

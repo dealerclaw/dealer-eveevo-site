@@ -40,6 +40,61 @@ export const appRouter = router({
           return { ok: false as const, answer: "Sorry, Rebecca took too long to answer. Please try again." };
         }
       }),
+    /** Home page AI search: ChatGPT (via Rebecca's service) reads the buyer's need,
+     *  then we find matching cars in our own stock. */
+    searchPlan: publicProcedure
+      .input(z.object({ query: z.string().trim().min(2).max(500) }))
+      .mutation(async ({ input }) => {
+        type Plan = {
+          reply?: string; look_for?: string[];
+          suggested_models?: { make?: string; model?: string }[];
+          filters?: { max_price?: number | null; min_range_miles?: number | null; body_type?: string | null; fuel?: string | null };
+        };
+        let plan: Plan;
+        try {
+          const res = await fetch(`https://eveevo-af2fa.nw.r.appspot.com/searchplan?querytext=${encodeURIComponent(input.query)}`, { signal: AbortSignal.timeout(30_000) });
+          if (!res.ok) return { ok: false as const };
+          plan = await res.json();
+        } catch {
+          return { ok: false as const };
+        }
+        const f = plan.filters ?? {};
+        const num = (v: unknown) => (typeof v === "number" && v > 0 ? Math.round(v) : undefined);
+        const maxPrice = num(f.max_price);
+        const minRange = num(f.min_range_miles);
+        const BODIES = ["SUV", "Hatchback", "Saloon", "Estate", "Coupe", "MPV"];
+        const FUELS = ["Electric", "Hybrid", "Petrol", "Diesel"];
+        const bodyType = BODIES.includes(f.body_type ?? "") ? f.body_type! : undefined;
+        const fuel = FUELS.includes(f.fuel ?? "") ? f.fuel! : undefined;
+        const models = (plan.suggested_models ?? []).filter((m) => m?.make && m?.model).slice(0, 4).map((m) => ({ make: String(m.make).slice(0, 40), model: String(m.model).slice(0, 60) }));
+
+        // One car per suggested model from our own stock, within budget.
+        const seen = new Set<number>();
+        const cars: any[] = [];
+        for (const m of models) {
+          try {
+            const found = await db.getCars({ make: m.make, model: m.model, maxPrice, limit: 3 } as any);
+            const pick = found.find((c: any) => !seen.has(c.id));
+            if (pick) { seen.add(pick.id); cars.push(pick); }
+          } catch { /* ignore one model failing */ }
+        }
+        const pick = (c: any) => ({ id: c.id, make: c.make, model: c.model, year: c.year, price: c.price, mileage: c.mileage, realRange: c.realRange, imageUrl: c.mainImage || (Array.isArray(c.images) ? c.images[0] : null) || null });
+
+        const params = new URLSearchParams();
+        if (maxPrice) params.set("maxPrice", String(maxPrice));
+        if (minRange) params.set("minRange", String(minRange));
+        if (bodyType) params.set("bodyType", bodyType);
+        if (fuel && fuel !== "Electric") params.set("fuelType", fuel);
+        const combustion = fuel === "Petrol" || fuel === "Diesel";
+        return {
+          ok: true as const,
+          reply: String(plan.reply ?? "").slice(0, 600),
+          lookFor: (plan.look_for ?? []).slice(0, 4).map((x) => String(x).slice(0, 60)),
+          models: models.map((m) => ({ ...m, href: `/browse?search=${encodeURIComponent(`${m.make} ${m.model}`)}` })),
+          cars: cars.map(pick),
+          href: `${combustion ? "/dealerclaw-cars" : "/browse"}${params.toString() ? `?${params}` : ""}`,
+        };
+      }),
   }),
   enquiries: enquiriesRouter,
   
