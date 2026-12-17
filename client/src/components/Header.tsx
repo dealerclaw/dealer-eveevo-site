@@ -30,14 +30,14 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-black/5 bg-white/80 shadow-[0_8px_30px_-20px_rgba(18,19,14,.35)] backdrop-blur-xl">
+    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#12130e]/95 text-white/75 shadow-[0_8px_30px_-20px_rgba(0,0,0,.6)] backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center">
           <img 
-            src="/eveevo-logo.png"
-            alt="EVEEVO Logo" 
-            className="h-9 w-auto"
+            src="/eveevo-wordmark-green.png"
+            alt="EVEEVO"
+            className="h-7 w-auto"
           />
         </Link>
 
@@ -47,7 +47,7 @@ export default function Header() {
             <NavigationMenuList>
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href="/browse" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                  <Link href="/browse" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
                     Electric Cars
                   </Link>
                 </NavigationMenuLink>
@@ -55,7 +55,7 @@ export default function Header() {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href="/browse?fuelType=Hybrid" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                  <Link href="/browse?fuelType=Hybrid" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
                     Hybrid Cars
                   </Link>
                 </NavigationMenuLink>
@@ -63,7 +63,7 @@ export default function Header() {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href="/dealerclaw-cars" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                  <Link href="/dealerclaw-cars" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
                     Petrol &amp; Diesel
                   </Link>
                 </NavigationMenuLink>
@@ -71,7 +71,7 @@ export default function Header() {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href="/for-dealers" className="group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50">
+                  <Link href="/for-dealers" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
                     For Dealers
                   </Link>
                 </NavigationMenuLink>
@@ -84,7 +84,7 @@ export default function Header() {
         <div className="flex items-center space-x-4">
           {isAuthenticated ? (
             <>
-              <Button variant="ghost" size="icon" asChild className="hidden md:inline-flex">
+              <Button variant="ghost" size="icon" asChild className="hidden md:inline-flex text-white/75 hover:bg-white/10 hover:text-white">
                 <Link href="/favorites">
                   <Heart className="h-5 w-5" />
                 </Link>
@@ -149,13 +149,13 @@ export default function Header() {
             </>
           ) : (
             <div className="hidden md:flex items-center gap-2">
-              <Button variant="ghost" asChild>
+              <Button variant="ghost" asChild className="text-white/75 hover:bg-white/10 hover:text-white">
                 <Link href="/sign-in">Sign In</Link>
               </Button>
               <Link href="/finance-check" className="hidden lg:inline-flex rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-2 text-sm font-semibold text-white shadow-md transition-transform hover:-translate-y-0.5">
                 Free Finance Check
               </Link>
-              <Button asChild className="rounded-xl">
+              <Button asChild className="rounded-xl bg-[#9bcb90] text-[#12130e] hover:bg-[#b4dca9]">
                 <Link href="/sign-up">Sign Up</Link>
               </Button>
             </div>
@@ -164,7 +164,7 @@ export default function Header() {
           {/* Mobile menu */}
           <Sheet>
             <SheetTrigger asChild className="md:hidden">
-              <Button variant="ghost" size="icon">
+              <Button variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white">
                 <Menu className="h-6 w-6" />
               </Button>
             </SheetTrigger>
