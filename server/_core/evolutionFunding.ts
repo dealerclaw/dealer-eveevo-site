@@ -40,6 +40,12 @@ interface FinanceCheckRequest {
 
 interface FinanceCheckResponse {
   success: boolean;
+  /**
+   * Why a check didn't finish. "unavailable": our side or Evolution's failed (login, network, server),
+   * so the customer should simply try again; "details": Evolution couldn't use the details given;
+   * "nomatch": the credit agency found no match. None of these is a credit decision.
+   */
+  failure?: "unavailable" | "details" | "nomatch";
   /** Position on the app's 0–100 credit dial (from Evolution's outcome). */
   creditScore?: number;
   /** Evolution Funding's outcome code: 1 best … 5, 0 needs more details, -1 no match. */
@@ -103,7 +109,13 @@ export async function submitFinanceCheck(
   try {
     const first = await post("mccs", body);
     if (first.error === true || !first.success || !first.data) {
-      return { success: false, message: first.message || "We couldn't complete the check. Please check your details and try again." };
+      const why = String(first.message || "");
+      // Evolution's own errors (e.g. "Failed to Authenticate", "Required parameter missing") are for us, not the customer.
+      console.error("Evolution Funding mccs refused:", first.code ?? "", why);
+      if (/authenticat|unauthori[sz]ed|permission|credential/i.test(why) || Number(first.code) === 2) {
+        return unavailable();
+      }
+      return { success: false, failure: "details", message: "We couldn't use some of the details you entered. Please check them, especially your date of birth and address, and try again." };
     }
     let outcome = Number(first.data.outcome ?? -1);
     if (outcome === 0 && first.data.quote_id != null) {
@@ -115,12 +127,13 @@ export async function submitFinanceCheck(
         payslips: "1",
       });
       if (extra.error === true || !extra.success) {
-        return { success: false, message: extra.message || "We hit a dead end during the extra checks. Please try again shortly." };
+        console.error("Evolution Funding mccs_additional refused:", extra.code ?? "", extra.message ?? "");
+        return unavailable();
       }
       outcome = Number(extra.data?.outcome ?? outcome);
     }
     if (outcome < 0) {
-      return { success: false, outcome, message: "We couldn't get a match with the credit agency. Try checking your details again." };
+      return { success: false, failure: "nomatch", outcome, message: "The credit agency couldn't find a match for these details. Please check your name, date of birth and address are exactly as on your bank records, and try again." };
     }
     const dial = dialFromOutcome(outcome);
     const preApproved = dial >= 67;
@@ -137,8 +150,17 @@ export async function submitFinanceCheck(
     };
   } catch (error) {
     console.error("Evolution Funding API error:", error instanceof Error ? error.message : error);
-    return { success: false, message: "Oops, looks like the sat nav lost signal. Please try again." };
+    return unavailable();
   }
+}
+
+/** Our finance partner couldn't be reached or refused our login: not the customer's fault, nothing was decided. */
+function unavailable(): FinanceCheckResponse {
+  return {
+    success: false,
+    failure: "unavailable",
+    message: "Our finance check is temporarily unavailable. Nothing has been decided and your credit score isn't affected. Please try again shortly.",
+  };
 }
 
 /** Address parts for Evolution: from the form's fields, or split from the one-line address. */
