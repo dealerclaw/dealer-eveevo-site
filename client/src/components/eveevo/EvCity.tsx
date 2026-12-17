@@ -5,6 +5,8 @@
  */
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
+import { EffectComposer, Bloom, N8AO, Vignette, ToneMapping, SMAA } from "@react-three/postprocessing";
+import { ToneMappingMode } from "postprocessing";
 import { ContactShadows, Environment, Html, Lightformer, OrbitControls, RoundedBox, Sparkles, Float, Trail } from "@react-three/drei";
 import * as THREE from "three";
 import { useLocation } from "wouter";
@@ -316,8 +318,8 @@ function sign(text: string, color: string) {
   });
 }
 const grassTex = () => canvasTex("grass", 256, 256, (g) => {
-  g.fillStyle = "#4a7a52"; g.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 5000; i++) { g.fillStyle = ["#3f6e47", "#558a5c", "#4f8256", "#61955f"][i % 4]; g.fillRect((i * 7919) % 256, (i * 104729) % 256, 2, 3); }
+  g.fillStyle = "#3f7a46"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = ["#356b3c", "#4a8a50", "#44804a", "#5a9a55"][i % 4]; g.fillRect((i * 7919) % 256, (i * 104729) % 256, 2, 3); }
 }, [18, 18]);
 const asphaltTex = () => canvasTex("asphalt", 256, 256, (g) => {
   g.fillStyle = "#2a2b2d"; g.fillRect(0, 0, 256, 256);
@@ -689,12 +691,113 @@ function Turntable({ spin, paused, children }: { spin: boolean; paused: boolean;
   return <group ref={g}>{children}</group>;
 }
 
+/** Every solid mesh casts and receives real shadows (glow, glass and labels don't). */
+function ShadowSetup() {
+  const { scene } = useThree();
+  useEffect(() => {
+    const apply = () => scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.Material & { transparent?: boolean };
+      const basic = (mat as THREE.MeshBasicMaterial).isMeshBasicMaterial;
+      m.castShadow = !basic && !mat.transparent;
+      m.receiveShadow = !basic;
+    });
+    apply();
+    const t = setTimeout(apply, 800);
+    return () => clearTimeout(t);
+  }, [scene]);
+  return null;
+}
+
+/** Dusk sky: a big gradient dome from deep night teal to a warm horizon. */
+function SkyDome() {
+  const tex = useMemo(() => canvasTex("sky", 4, 256, (g) => {
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, "#06110c"); gr.addColorStop(0.45, "#0f2a22"); gr.addColorStop(0.72, "#2c5a55"); gr.addColorStop(0.86, "#d99a6c"); gr.addColorStop(1, "#f2c68e");
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  }), []);
+  return (<>
+    {/* distant countryside reaching to the horizon */}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.25, 0]}><circleGeometry args={[78, 48]} /><meshStandardMaterial color="#244a31" roughness={1} /></mesh>
+    {Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * Math.PI * 2; const r = 34 + (i % 3) * 6; return (
+      <mesh key={i} position={[Math.cos(a) * r, -1.4, Math.sin(a) * r]} scale={[2.2, 0.5 + (i % 4) * 0.12, 1.6]}><sphereGeometry args={[5, 20, 12]} /><meshStandardMaterial color={i % 2 ? "#2c5536" : "#335f3c"} roughness={1} /></mesh>
+    ); })}
+    <mesh scale={[1, 1, 1]}><sphereGeometry args={[80, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2 + 0.6]} /><meshBasicMaterial map={tex} side={THREE.BackSide} fog={false} depthWrite={false} /></mesh>
+  </>);
+}
+
+/** Delivery drones circling the town with blinking lights. */
+function Drones() {
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  const lights = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const D = [{ r: 9, h: 5.5, sp: 0.22, o: 0 }, { r: 11.5, h: 7, sp: -0.16, o: 2 }, { r: 5.5, h: 6.2, sp: 0.3, o: 4 }];
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+    D.forEach((d, i) => {
+      const g = refs.current[i]; if (!g) return;
+      const a = t * d.sp + d.o;
+      g.position.set(Math.cos(a) * d.r, d.h + Math.sin(t * 1.3 + i) * 0.25, Math.sin(a) * d.r);
+      g.rotation.y = -a + (d.sp > 0 ? -Math.PI / 2 : Math.PI / 2);
+      const l = lights.current[i]; if (l) l.color.set(Math.sin(t * 6 + i) > 0.6 ? "#ffffff" : "#4fc0b4");
+    });
+  });
+  return (
+    <>
+      {D.map((_, i) => (
+        <group key={i} ref={(el) => { refs.current[i] = el; }} scale={0.55}>
+          <RoundedBox args={[0.5, 0.12, 0.5]} radius={0.05}><meshPhysicalMaterial color="#f4f6f2" metalness={0.4} roughness={0.2} clearcoat={1} /></RoundedBox>
+          {[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => (
+            <group key={`${x}${z}`} position={[x * 0.38, 0.04, z * 0.38]}>
+              <mesh rotation={[0, 0, 0]}><cylinderGeometry args={[0.03, 0.03, 0.08, 8]} /><meshStandardMaterial color="#30302e" /></mesh>
+              <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.2, 0.2, 0.005, 20]} /><meshBasicMaterial color="#c3e6b9" transparent opacity={0.25} /></mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.08, 0]}><sphereGeometry args={[0.05]} /><meshBasicMaterial ref={(m) => { lights.current[i] = m; }} color="#4fc0b4" toneMapped={false} /></mesh>
+          <mesh position={[0, -0.25, 0]}><boxGeometry args={[0.22, 0.18, 0.22]} /><meshStandardMaterial color="#9bcb90" /></mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+/** Hologram rings over Rebecca's studio: the AI at the heart of the town. */
+function Hologram() {
+  const g = useRef<THREE.Group>(null);
+  const d = DISTRICTS.find((x) => x.key === "rebecca")!;
+  const a = rad(d.angle);
+  useFrame((_, dt) => { if (g.current) g.current.rotation.y += dt * 0.8; });
+  return (
+    <group position={[Math.cos(a) * PLOT, 3.4, Math.sin(a) * PLOT]}>
+      <group ref={g}>
+        {[0.55, 0.8, 1.05].map((r, i) => (
+          <mesh key={r} rotation={[Math.PI / 2 + i * 0.35, i * 0.6, 0]}><torusGeometry args={[r, 0.012, 8, 64]} /><meshBasicMaterial color="#4fc0b4" toneMapped={false} transparent opacity={0.85} /></mesh>
+        ))}
+      </group>
+      <mesh position={[0, -1.4, 0]}><coneGeometry args={[1.1, 2.6, 32, 1, true]} /><meshBasicMaterial color="#4fc0b4" transparent opacity={0.07} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+    </group>
+  );
+}
+
+function Effects({ lite }: { lite: boolean }) {
+  return (
+    <EffectComposer multisampling={0}>
+      {lite ? <></> : <N8AO halfRes aoRadius={1.2} intensity={2.2} distanceFalloff={0.6} />}
+      <Bloom mipmapBlur intensity={0.9} luminanceThreshold={0.85} luminanceSmoothing={0.2} />
+      <Vignette offset={0.25} darkness={0.55} />
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+      <SMAA />
+    </EffectComposer>
+  );
+}
+
 function Scene({ onGo, active, setActive, autoRotate, touch, follow, passing, onPassing }: { onGo: (d: District) => void; active: string | null; setActive: (k: string | null) => void; autoRotate: boolean; touch: boolean; follow: boolean; passing: string | null; onPassing: (k: string | null) => void }) {
   return (
     <>
-      <color attach="background" args={["#0d1f14"]} />
-      <fog attach="fog" args={["#0d1f14", 26, 52]} />
-      <hemisphereLight args={["#e9f7e4", "#12130e", 0.9]} />
+      <color attach="background" args={["#0b1a13"]} />
+      <fog attach="fog" args={["#6f7f62", 30, 78]} />
+      <SkyDome />
+      <hemisphereLight args={["#ffe3c4", "#12201a", 0.55]} />
       {/* Reflections for the paint, made from light panels in code (nothing downloaded). */}
       <Environment resolution={256} frames={1}>
         <Lightformer intensity={3} position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[12, 3, 1]} color="#ffffff" />
@@ -702,16 +805,26 @@ function Scene({ onGo, active, setActive, autoRotate, touch, follow, passing, on
         <Lightformer intensity={1.5} position={[6, 2, -3]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} color="#4fc0b4" />
         <Lightformer form="ring" intensity={2} position={[0, 3, -8]} scale={3} color="#ffffff" />
       </Environment>
-      <directionalLight position={[10, 16, 8]} intensity={1.6} />
+      {/* Low warm sun for long golden-hour shadows. */}
+      <directionalLight
+        position={[-14, 11, -10]} intensity={2.4} color="#ffd2a1" castShadow
+        shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.03}
+        shadow-camera-left={-17} shadow-camera-right={17} shadow-camera-top={17} shadow-camera-bottom={-17} shadow-camera-near={1} shadow-camera-far={60}
+      />
+      <directionalLight position={[10, 12, 10]} intensity={0.5} color="#bfe8ff" />
       <pointLight position={[0, 4, 0]} intensity={18} color="#9bcb90" distance={14} />
       <Turntable spin={touch && autoRotate && !follow} paused={!!active}>
         <Island />
         <Plaza />
         <RaceLoop follow={follow} onPassing={onPassing} />
+        <Drones />
+        <Hologram />
         {DISTRICTS.map((d) => <Plot key={d.key} d={d} onGo={onGo} active={active} setActive={setActive} passing={passing === d.key} labels={!follow} />)}
       </Turntable>
       <ContactShadows position={[0, 0.19, 0]} opacity={0.6} scale={9} resolution={1024} blur={2} far={3} />
       <OverviewCamera follow={follow} narrow={touch} />
+      <ShadowSetup />
+      <Effects lite={touch} />
       {!touch && !follow && <OrbitControls
         enablePan={false} minDistance={14} maxDistance={48} minPolarAngle={0.5} maxPolarAngle={1.25}
         autoRotate={autoRotate && !active} autoRotateSpeed={0.55} enableDamping makeDefault
@@ -749,7 +862,8 @@ export default function EvCity({ className = "" }: { className?: string }) {
       )}
       <Canvas
         dpr={[1, 1.75]} camera={{ position: narrow ? [0, 17, 25] : [0, 17, 27], fov: narrow ? 50 : 40 }}
-        gl={{ antialias: true, powerPreference: "high-performance" }}
+        shadows="soft"
+        gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
         frameloop={reduced ? "demand" : "always"}
         onPointerMissed={() => setActive(null)}
         style={{ touchAction: narrow ? "pan-y" : "none" }}
