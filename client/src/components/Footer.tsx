@@ -1,58 +1,39 @@
 import { Link } from "wouter";
-import { Zap } from "lucide-react";
+import { AppStoreBadge, SmartCircle } from "@/components/eveevo/AppUI";
+
+const COLS: { title: string; links: [string, string][] }[] = [
+  { title: "Find a car", links: [["Electric Cars", "/browse"], ["Hybrid Cars", "/browse?fuelType=Hybrid"], ["Petrol & Diesel", "/dealerclaw-cars"], ["My LifeStyle search", "/lifestyle-search"], ["Compare running costs", "/compare"]] },
+  { title: "Money", links: [["Free Finance Check", "/finance-check"], ["Finance calculator", "/finance"]] },
+  { title: "Dealers", links: [["For Dealers", "/for-dealers"], ["Become a Dealer", "/become-a-dealer"], ["Dealer Portal", "/dealer/dashboard"]] },
+];
 
 export default function Footer() {
   return (
-    <footer className="bg-[#1a1a2e] text-white/80 mt-auto">
-      <div className="container py-12">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="col-span-2 md:col-span-1">
-            <div className="flex items-center gap-2 mb-3">
-              <Zap className="w-5 h-5 text-[#9BCB90]" />
-              <span className="font-bold text-white text-lg">EVEEVO</span>
+    <footer className="relative mt-auto overflow-hidden bg-[#12130e] text-white/75">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[#9bcb90]/15 blur-3xl" />
+      <div className="container relative py-14">
+        <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
+          <div>
+            <img src="/eveevo-wordmark-green.png" alt="EVEEVO" className="h-8 w-auto" />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">Smart. Easy. Electric. The SMART way to find your next car, with a free finance check and Rebecca, your AI car guide.</p>
+            <div className="mt-5 flex gap-1.5">{["S", "M", "A", "R", "T"].map((l) => <SmartCircle key={l} letter={l} size={30} />)}</div>
+            <div className="mt-6"><AppStoreBadge dark={false} /></div>
+          </div>
+          {COLS.map((c) => (
+            <div key={c.title}>
+              <h3 className="mb-3 text-sm font-semibold text-white">{c.title}</h3>
+              <ul className="space-y-2 text-sm">
+                {c.links.map(([t, h]) => <li key={h}><Link href={h} className="transition-colors hover:text-[#9bcb90]">{t}</Link></li>)}
+              </ul>
             </div>
-            <p className="text-xs text-white/60 leading-relaxed">
-              Smart. Easy. Electric. EVEEVO is an EV-first smart car marketplace helping buyers find electric and lower-running-cost cars.
-            </p>
-          </div>
-
-          {/* Browse */}
-          <div>
-            <h3 className="font-semibold text-white text-sm mb-3">Browse Cars</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/browse" className="hover:text-white transition-colors">Electric Cars</Link></li>
-              <li><Link href="/browse?fuelType=Hybrid" className="hover:text-white transition-colors">Hybrid Cars</Link></li>
-              <li><Link href="/dealerclaw-cars" className="hover:text-white transition-colors">Petrol &amp; Diesel</Link></li>
-              <li><Link href="/lifestyle-search" className="hover:text-white transition-colors">Lifestyle Search</Link></li>
-              <li><Link href="/compare" className="hover:text-white transition-colors">Compare Running Costs</Link></li>
-            </ul>
-          </div>
-
-          {/* Tools */}
-          <div>
-            <h3 className="font-semibold text-white text-sm mb-3">Tools</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/finance" className="hover:text-white transition-colors">Finance Calculator</Link></li>
-              <li><Link href="/ev-specs/1" className="hover:text-white transition-colors">EV Specs</Link></li>
-            </ul>
-          </div>
-
-          {/* Dealers */}
-          <div>
-            <h3 className="font-semibold text-white text-sm mb-3">Dealers</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/for-dealers" className="hover:text-white transition-colors">For Dealers</Link></li>
-              <li><Link href="/dealerclaw-cars" className="hover:text-white transition-colors">DealerClaw</Link></li>
-              <li><Link href="/become-a-dealer" className="hover:text-white transition-colors">Become a Dealer</Link></li>
-              <li><Link href="/dealer/dashboard" className="hover:text-white transition-colors">Dealer Portal</Link></li>
-            </ul>
-          </div>
+          ))}
         </div>
-
-        <div className="border-t border-white/10 mt-8 pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-white/40">
+        <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/45 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} EVEEVO. All rights reserved.</p>
-          <p>Petrol &amp; Diesel cars are dealer stock for buyers not ready for electric yet, and are not part of EVEEVO's core electric car recommendations.</p>
+          <p className="flex gap-4">
+            <a href="https://eveevo.uk/privacy/" target="_blank" rel="noopener noreferrer" className="hover:text-white">Privacy</a>
+            <a href="https://eveevo.uk/idd/" target="_blank" rel="noopener noreferrer" className="hover:text-white">Initial Disclosure</a>
+          </p>
         </div>
       </div>
     </footer>
