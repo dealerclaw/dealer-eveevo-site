@@ -13,7 +13,10 @@ Built from reading the Flutter code. Same colours (#9BCB90 → #5C927A, #12130E,
 | Floating SMART bar (right edge) | On every page, phone and desktop; slimmer on phones | ✅ |
 | SMART panel (S·M·A·R·T rows) | Slides up like the app, forest photo, the five rows | ✅ |
 | Bottom tab bar | Website header menu + sticky car action bar on phones | ✅ |
-| (not in the app) | Moving images: Ken Burns hero, car slide-in, parallax, animated bars, marquee | ✅ web extra |
+| (not in the app) | Moving images: Ken Burns, car slide-in, parallax, animated bars, marquee | ✅ web extra |
+| (not in the app) | EVEEVO City race circuit: 3D home page hero, an original-design electric race car laps the track past one building per feature ("Now passing" takes you there); Explore mode to drag and tap any building | ✅ web extra |
+| (not in the app) | Rebecca's plain-English search in the hero ("family SUV under £30k with 250 miles") | ✅ web extra |
+| (not in the app) | "EVEEVO is in ChatGPT" section: how to add the EVEEVO ChatGPT app | ✅ web extra |
 
 ## Home
 | App | Website | |
@@ -63,13 +66,13 @@ Built from reading the Flutter code. Same colours (#9BCB90 → #5C927A, #12130E,
 | Privacy + IDD links | Same links (eveevo.uk/privacy, eveevo.uk/idd) | ✅ |
 | Bottom bar: call, chat, Book a viewing / WhatsApp the dealer, Rebecca | Same; sticky on phones, side card on desktop | ✅ |
 | Book a viewing form | Opens the cars.eveevo.com viewing form | ✅ |
-| Ask Rebecca chat | Opens Ask Rebecca on cars.eveevo.com | ✅ |
+| Ask Rebecca chat | Chat panel on the car page, same Rebecca service and suggested questions as the app | ✅ |
 
 ## Finance
 | App | Website | |
 |---|---|---|
-| Finance check flow (start → details → address → review → credit score) | /finance-check (existing page) | 🟡 restyle next |
-| Credit score dial | On /finance-check | 🟡 |
+| Finance check flow (start → details → address → review → credit score) | /finance-check sends the same Evolution Funding soft check as the app (mccs, then mccs_additional), incl. previous address under 3 years; address can be typed if postcode lookup is off | ✅ works, older look |
+| Credit score dial | The app's six-band dial and messages, from Evolution's outcome (no made-up scores) | ✅ |
 | Cars within your budget | — | ⬜ |
 | Finance calculator | /finance | 🟡 |
 

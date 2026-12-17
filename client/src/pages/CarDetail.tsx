@@ -14,6 +14,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { AskRebecca } from "@/components/eveevo/AskRebecca";
 import { FinanceBanner, Reveal, SmartRail, RepresentativeExample, AppStoreBadge } from "@/components/eveevo/AppUI";
 import {
   useAppCar, useEvReference, cleanHeadline, parseReview, SpecTiles, RealRangeBars, FuelCostBars,
@@ -114,6 +115,7 @@ export default function CarDetail() {
   const ev = useEvReference(vehicleId);
   const review = useMemo(() => parseReview(ev?.rebeccaReview ?? car?.rebeccaReview), [ev, car]);
   const [showReview, setShowReview] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   // Favourites (unchanged behaviour)
   const utils = trpc.useUtils();
@@ -135,7 +137,10 @@ export default function CarDetail() {
     localStorage.setItem("recentlyViewed", JSON.stringify([carId, ...list.filter((v) => v !== carId)].slice(0, 10)));
   }, [car, carId]);
 
-  useEffect(() => { if (window.location.hash === "#rebecca-review") setShowReview(true); }, []);
+  useEffect(() => {
+    if (window.location.hash === "#rebecca-review") setShowReview(true);
+    if (window.location.hash === "#rebecca") setChatOpen(true);
+  }, []);
 
   if (isLoading) {
     return (
@@ -274,7 +279,7 @@ export default function CarDetail() {
                   <p className="text-sm text-[#6b6b68]">{[car.year, car.mileage != null ? `${Number(car.mileage).toLocaleString()} miles` : null, car.fuelType].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-4xl font-semibold text-[#5c927a]">{price}</p>
                   <div className="mt-5">
-                    <ActionBar sticky={false} phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} paid={paid} />
+                    <ActionBar sticky={false} phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} onRebecca={car.firebaseId ? () => setChatOpen(true) : undefined} paid={paid} />
                   </div>
                   <ul className="mt-5 space-y-1.5 text-sm text-[#30302e]">
                     <li>✓ Free for buyers</li>
@@ -294,7 +299,8 @@ export default function CarDetail() {
         </div>
       </main>
 
-      <ActionBar phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} paid={paid} />
+      <AskRebecca open={chatOpen} onClose={() => setChatOpen(false)} firebaseId={car.firebaseId} carName={`${make} ${car.model ?? ""}`.trim()} />
+      <ActionBar phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} onRebecca={car.firebaseId ? () => setChatOpen(true) : undefined} paid={paid} />
       <Footer />
     </div>
   );

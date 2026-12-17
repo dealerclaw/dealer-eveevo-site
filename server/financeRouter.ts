@@ -35,7 +35,14 @@ export const financeRouter = router({
       timeAtPropertyYears: z.number(),
       timeAtPropertyMonths: z.number(),
       address: z.string(),
+      houseNameNumber: z.string().optional(),
+      street: z.string().optional(),
+      town: z.string().optional(),
       postcode: z.string(),
+      previousAddress: z.object({
+        houseNameNumber: z.string(), street: z.string(), town: z.string(), postcode: z.string(),
+        years: z.number(), months: z.number(),
+      }).optional(),
       
       // Driving license
       licenceType: z.string(),
@@ -70,7 +77,11 @@ export const financeRouter = router({
           months: input.timeAtPropertyMonths,
         },
         address: input.address,
+        houseNameNumber: input.houseNameNumber,
+        street: input.street,
+        town: input.town,
         postcode: input.postcode,
+        previousAddress: input.previousAddress,
         licenceType: input.licenceType,
         maritalStatus: input.maritalStatus,
         employmentStatus: input.employmentStatus,

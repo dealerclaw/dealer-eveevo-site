@@ -1,5 +1,14 @@
 import { ENV } from "./env";
 
+interface PastAddress {
+  houseNameNumber: string;
+  street: string;
+  town: string;
+  postcode: string;
+  years: number;
+  months: number;
+}
+
 interface FinanceCheckRequest {
   title: string;
   firstName: string;
@@ -7,13 +16,17 @@ interface FinanceCheckRequest {
   dateOfBirth: string; // Format: DD/MM/YYYY
   email: string;
   mobileNumber: string;
-  accommodationType: string; // "Owner", "Tenant", etc.
+  accommodationType: string;
   timeAtProperty: { years: number; months: number };
   address: string;
+  houseNameNumber?: string;
+  street?: string;
+  town?: string;
   postcode: string;
-  licenceType: string; // "Full UK", etc.
-  maritalStatus: string; // "Single", "Married", etc.
-  employmentStatus: string; // "Employed", "Self Employed", etc.
+  previousAddress?: PastAddress;
+  licenceType: string;
+  maritalStatus: string;
+  employmentStatus: string;
   areaOfEmployment: string;
   annualGrossIncome: number;
   employerName: string;
@@ -27,13 +40,18 @@ interface FinanceCheckRequest {
 
 interface FinanceCheckResponse {
   success: boolean;
+  /** Position on the app's 0–100 credit dial (from Evolution's outcome). */
   creditScore?: number;
+  /** Evolution Funding's outcome code: 1 best … 5, 0 needs more details, -1 no match. */
+  outcome?: number;
+  band?: string;
   preApproved?: boolean;
   preApprovedAmount?: number;
   maxLoanAmount?: number;
   validUntil?: string;
   message?: string;
   applicationReference?: string;
+  applicationUrl?: string;
 }
 
 /**
@@ -43,97 +61,132 @@ interface FinanceCheckResponse {
 export async function submitFinanceCheck(
   data: FinanceCheckRequest
 ): Promise<FinanceCheckResponse> {
-  const baseUrl = ENV.EVOLUTION_FUNDING_API_URL;
-  const apiId = ENV.EVOLUTION_FUNDING_API_ID;
-  const apiPassword = ENV.EVOLUTION_FUNDING_API_PASSWORD;
-
-  if (!baseUrl || !apiId || !apiPassword) {
-    throw new Error("Evolution Funding API credentials not configured");
+  // Same soft check as the EVEEVO app (finance_check/screens/final_form_screen.dart):
+  // POST /mccs with the applicant and address, then /mccs_additional when the outcome is 0.
+  const baseUrl = (ENV.EVOLUTION_FUNDING_API_URL || "https://www.evolutionfunding.com/api/v3").replace(/\/$/, "");
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (ENV.EVOLUTION_FUNDING_API_ID && ENV.EVOLUTION_FUNDING_API_PASSWORD) {
+    headers.id = ENV.EVOLUTION_FUNDING_API_ID;
+    headers.password = ENV.EVOLUTION_FUNDING_API_PASSWORD;
   }
-
-  // Format the request body according to Evolution Funding API spec
-  const requestBody = {
-    title: data.title,
-    first_name: data.firstName,
-    last_name: data.lastName,
-    date_of_birth: data.dateOfBirth,
-    email: data.email,
-    mobile_number: data.mobileNumber,
-    accommodation_type: data.accommodationType,
-    time_at_property_years: data.timeAtProperty.years,
-    time_at_property_months: data.timeAtProperty.months,
-    address: data.address,
-    postcode: data.postcode,
-    licence_type: data.licenceType,
-    marital_status: data.maritalStatus,
-    employment_status: data.employmentStatus,
-    area_of_employment: data.areaOfEmployment,
-    annual_gross_income: data.annualGrossIncome,
-    employer_name: data.employerName,
-    employer_town_city: data.employerTownCity,
-    time_at_employer_years: data.timeAtEmployer.years,
-    time_at_employer_months: data.timeAtEmployer.months,
-    affordability_confirmed: data.affordabilityConfirmed,
-    vehicle_price: data.vehiclePrice,
-    deposit: data.deposit,
-    term: data.term,
+  const post = async (path: string, body: Record<string, unknown>) => {
+    const res = await fetch(`${baseUrl}/${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+    const text = await res.text();
+    let json: any = null;
+    try { json = JSON.parse(text); } catch { /* not JSON */ }
+    if (!res.ok || !json) throw new Error(`Finance check failed (${res.status})`);
+    return json;
   };
 
-  try {
-    const response = await fetch(`${baseUrl}/mccs`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        id: apiId,
-        password: apiPassword,
-      },
-      body: JSON.stringify(requestBody),
+  const parts = splitAddress(data);
+  const body: Record<string, unknown> = {
+    email: data.email,
+    mobtel: data.mobileNumber,
+    forename: data.firstName,
+    surname: data.lastName,
+    dob: data.dateOfBirth,
+    add1_no_name: parts.houseNameNumber,
+    add1_street: parts.street,
+    add1_town: parts.town,
+    add1_postcode: data.postcode,
+    add1_years: String(data.timeAtProperty.years),
+    add1_months: String(data.timeAtProperty.months),
+  };
+  if (data.timeAtProperty.years < 3 && data.previousAddress) {
+    const p = data.previousAddress;
+    Object.assign(body, {
+      add2_no_name: p.houseNameNumber, add2_street: p.street, add2_town: p.town, add2_postcode: p.postcode,
+      add2_years: String(p.years), add2_months: String(p.months),
     });
+  }
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("Evolution Funding API error:", errorText);
-      throw new Error(`Finance check failed: ${response.status}`);
+  try {
+    const first = await post("mccs", body);
+    if (first.error === true || !first.success || !first.data) {
+      return { success: false, message: first.message || "We couldn't complete the check. Please check your details and try again." };
     }
-
-    const result = await response.json();
-
-    // Parse the Evolution Funding response
-    // The actual response structure may vary - adjust based on API docs
-    
-    // Generate a mock credit score based on income for testing
-    // TODO: Replace with actual API response once Evolution Funding returns credit scores
-    const mockCreditScore = (() => {
-      const income = data.annualGrossIncome;
-      if (income >= 50000) return Math.floor(Math.random() * 51) + 800; // 800-850 (Excellent)
-      if (income >= 35000) return Math.floor(Math.random() * 60) + 740; // 740-799 (Very Good)
-      if (income >= 25000) return Math.floor(Math.random() * 70) + 670; // 670-739 (Good)
-      if (income >= 18000) return Math.floor(Math.random() * 90) + 580; // 580-669 (Fair)
-      return Math.floor(Math.random() * 100) + 480; // 480-579 (Poor)
-    })();
-    
-    const creditScore = result.credit_score || result.score || mockCreditScore;
-    const preApproved = result.pre_approved || result.approved || (creditScore >= 670);
-    const maxLoanAmount = result.max_loan_amount || (creditScore >= 740 ? 50000 : creditScore >= 670 ? 35000 : creditScore >= 580 ? 20000 : 10000);
-    
+    let outcome = Number(first.data.outcome ?? -1);
+    if (outcome === 0 && first.data.quote_id != null) {
+      const extra = await post("mccs_additional", {
+        quote_id: String(first.data.quote_id),
+        employment_status: employmentStatusNumber(data.employmentStatus),
+        driving_license: drivingLicenceNumber(data.licenceType),
+        net_monthly: data.annualGrossIncome, // as the app sends it
+        payslips: "1",
+      });
+      if (extra.error === true || !extra.success) {
+        return { success: false, message: extra.message || "We hit a dead end during the extra checks. Please try again shortly." };
+      }
+      outcome = Number(extra.data?.outcome ?? outcome);
+    }
+    if (outcome < 0) {
+      return { success: false, outcome, message: "We couldn't get a match with the credit agency. Try checking your details again." };
+    }
+    const dial = dialFromOutcome(outcome);
+    const preApproved = dial >= 67;
     return {
       success: true,
-      creditScore,
+      outcome,
+      creditScore: dial,
+      band: bandFromDial(dial),
       preApproved,
-      preApprovedAmount: maxLoanAmount,
-      maxLoanAmount,
-      validUntil: result.valid_until || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
-      message: result.message || (preApproved ? "Congratulations! You've been pre-approved for finance." : "We're reviewing your application."),
-      applicationReference: result.reference || result.application_id || `EVO-${Date.now()}`,
+      validUntil: preApproved ? new Date(Date.now() + 30 * 864e5).toISOString().split("T")[0] : undefined,
+      message: messageFromDial(dial),
+      applicationReference: first.data.quote_id != null ? String(first.data.quote_id) : undefined,
+      applicationUrl: first.data.application_url || undefined,
     };
   } catch (error) {
-    console.error("Evolution Funding API error:", error);
-    return {
-      success: false,
-      message:
-        error instanceof Error ? error.message : "Finance check failed",
-    };
+    console.error("Evolution Funding API error:", error instanceof Error ? error.message : error);
+    return { success: false, message: "Oops, looks like the sat nav lost signal. Please try again." };
   }
+}
+
+/** Address parts for Evolution: from the form's fields, or split from the one-line address. */
+function splitAddress(d: FinanceCheckRequest) {
+  if (d.houseNameNumber || d.street || d.town) {
+    return { houseNameNumber: d.houseNameNumber ?? "", street: d.street ?? "", town: d.town ?? "" };
+  }
+  const bits = d.address.split(",").map((x) => x.trim()).filter(Boolean).filter((x) => x.replace(/\s/g, "").toUpperCase() !== d.postcode.replace(/\s/g, "").toUpperCase());
+  const first = bits[0] ?? "";
+  const m = first.match(/^(\d+[A-Za-z]?)\s+(.*)$/);
+  if (m) return { houseNameNumber: m[1], street: m[2], town: bits[bits.length - 1] ?? "" };
+  return { houseNameNumber: first, street: bits[1] ?? "", town: bits[bits.length - 1] ?? "" };
+}
+
+/** The app's mappings (final_form_screen.dart). */
+export function employmentStatusNumber(status: string): number {
+  switch (status.toLowerCase()) {
+    case "employed": case "full-time": case "part-time": return 1;
+    case "self employed": case "self-employed": return 2;
+    case "retired": case "non-working": case "unemployed": case "student": return 3;
+    default: return 0;
+  }
+}
+export function drivingLicenceNumber(licence: string): number {
+  switch (licence.toLowerCase()) {
+    case "full uk": return 1;
+    case "eu": return 2;
+    case "provisional uk": case "provisional": return 3;
+    case "international": return 4;
+    case "none": return 5;
+    default: return 0;
+  }
+}
+
+/** credit_score_find_car_screen.dart updateScore(): outcome → needle position. */
+export function dialFromOutcome(outcome: number): number {
+  return ({ [-1]: 8, 0: 10, 1: 91, 2: 75, 3: 58, 4: 40, 5: 24 } as Record<number, number>)[outcome] ?? 10;
+}
+export function bandFromDial(v: number): string {
+  return v >= 83 ? "Excellent" : v >= 67 ? "Very good" : v >= 49 ? "Good" : v >= 32.6 ? "Fair" : v >= 16.8 ? "Poor" : "Very poor";
+}
+export function messageFromDial(v: number): string {
+  if (v >= 83) return "You have an excellent credit score and have been pre-approved for car finance. This offer is valid for 30 days.";
+  if (v >= 67) return "You have a very good credit score and have been pre-approved for car finance. This offer is valid for 30 days.";
+  if (v >= 49) return "You have a good credit score. You may be eligible for car finance, subject to further checks.";
+  if (v >= 32.6) return "You have a fair credit score. Finance approval is possible but may require additional information or guarantees.";
+  if (v >= 16.8) return "You have a poor credit score. Improving your credit could increase your chances of getting car finance.";
+  return "Your credit score is very poor. Unfortunately, you are not currently eligible for car finance. Consider taking steps to improve your credit before applying again.";
 }
 
 /**

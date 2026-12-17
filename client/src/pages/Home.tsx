@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { planSearch } from "@/lib/rebeccaSearch";
+const EvCity = lazy(() => import("@/components/eveevo/EvCity"));
 import { Link, useLocation } from "wouter";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { ArrowRight, Search, Sparkles, ShieldCheck, Zap, MessageCircle, Fuel } from "lucide-react";
@@ -26,21 +28,122 @@ function RebeccaPickCard({ car }: { car: any }) {
   );
 }
 
-export default function Home() {
+function CityPoster() {
+  return (
+    <div className="absolute inset-0 flex items-center justify-center">
+      <div className="h-40 w-40 animate-pulse rounded-full bg-[#9bcb90]/20 blur-2xl" />
+    </div>
+  );
+}
+
+const EXAMPLES = [
+  "Family SUV under £30k with 250 miles range",
+  "Tesla under £25,000",
+  "Small hatchback for the school run",
+  "Hybrid estate for a dog",
+  "Long range for motorway trips",
+];
+
+/** The hero's AI box: plain English in, the right cars out. */
+function RebeccaAsk() {
   const [, navigate] = useLocation();
   const [q, setQ] = useState("");
+  const [ex, setEx] = useState(0);
+  useEffect(() => { const t = setInterval(() => setEx((i) => (i + 1) % EXAMPLES.length), 3200); return () => clearInterval(t); }, []);
+  const plan = q.trim() ? planSearch(q) : null;
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); navigate(planSearch(q || EXAMPLES[ex]).href); }} className="w-full max-w-xl">
+      <div className="flex items-center gap-2 rounded-2xl bg-white p-2 shadow-[0_20px_60px_-20px_rgba(155,203,144,.6)] ring-1 ring-white/20">
+        <img src="/app/rebecca-icon.webp" alt="" className="ml-1 h-10 w-10 shrink-0 rounded-full object-cover" />
+        <input
+          value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tell Rebecca what car you need"
+          placeholder={EXAMPLES[ex]}
+          className="min-w-0 flex-1 bg-transparent px-1 py-2 text-[#12130e] outline-none placeholder:text-[#9a9a96]"
+        />
+        <button type="submit" className="shrink-0 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-3 font-semibold text-white shadow-md transition-transform hover:scale-[1.03] md:px-5">
+          <span className="hidden sm:inline">Find Next Car</span><Search className="h-5 w-5 sm:hidden" />
+        </button>
+      </div>
+      <div className="mt-2 min-h-7 text-sm text-white/75">
+        {plan && <span>Rebecca will look for: {plan.summary.map((t) => <span key={t} className="ml-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[#c3e6b9]">{t}</span>)}</span>}
+      </div>
+    </form>
+  );
+}
+
+const MCP_URL = "https://dealerclaw.eveevo.co.uk/mcp";
+
+/** EVEEVO's ChatGPT app: how to add it, with a live-looking example chat. */
+function ChatGptSection() {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => { await navigator.clipboard.writeText(MCP_URL); setCopied(true); setTimeout(() => setCopied(false), 2000); };
+  const steps = [
+    { t: "Turn on developer mode", d: "In ChatGPT, open Settings → Apps & Connectors → Advanced settings and switch on Developer mode." },
+    { t: "Add EVEEVO", d: "Choose Create, name it EVEEVO and paste the address below. No sign-in needed." },
+    { t: "Ask for a car", d: "In any chat, pick EVEEVO from the + menu and ask, for example “electric family SUV under £20k”." },
+  ];
+  return (
+    <section id="chatgpt" className="relative scroll-mt-20 overflow-hidden bg-[#12130e] py-20 text-white">
+      <div className="pointer-events-none absolute -right-40 top-0 h-[500px] w-[500px] rounded-full bg-[#4fc0b4]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -left-40 bottom-0 h-[400px] w-[400px] rounded-full bg-[#9bcb90]/15 blur-3xl" />
+      <div className="container relative grid items-center gap-12 lg:grid-cols-2">
+        <Reveal>
+          <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm text-[#c3e6b9] ring-1 ring-white/15"><Sparkles className="h-4 w-4" /> New</p>
+          <h2 className="mt-4 text-4xl font-semibold leading-tight md:text-5xl">EVEEVO is in <span className="text-[#9bcb90]">ChatGPT</span></h2>
+          <p className="mt-4 max-w-lg text-lg text-white/75">Add EVEEVO to your ChatGPT and ask for a car in your own words. It searches live stock from UK dealers and shows the cars right in the chat, with photos and prices.</p>
+          <ol className="mt-8 space-y-4">
+            {steps.map((st, i) => (
+              <li key={st.t} className="flex gap-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#9bcb90] to-[#5c927a] font-semibold">{i + 1}</span>
+                <span><span className="block font-semibold">{st.t}</span><span className="block text-white/70">{st.d}</span></span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-8 flex max-w-lg items-center gap-2 rounded-2xl bg-white/10 p-2 ring-1 ring-white/15">
+            <code className="min-w-0 flex-1 truncate px-3 font-mono text-sm text-[#c3e6b9]">{MCP_URL}</code>
+            <button onClick={copy} className="shrink-0 rounded-xl bg-[#9bcb90] px-4 py-2.5 font-semibold text-[#12130e] transition hover:bg-[#c3e6b9]">{copied ? "Copied!" : "Copy address"}</button>
+          </div>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <div className="relative mx-auto w-full max-w-md rounded-3xl bg-[#1d1e1a] p-5 shadow-2xl ring-1 ring-white/10">
+            <p className="mb-4 text-xs uppercase tracking-widest text-white/40">Example</p>
+            <div className="space-y-4">
+              <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="ml-auto w-fit max-w-[85%] rounded-2xl bg-[#2f302b] px-4 py-2.5">
+                Find me an electric family SUV under £20k
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.6 }} className="flex items-center gap-2 text-sm text-white/60">
+                <img src="/eveevo-logo.png" alt="" className="h-6 w-6 rounded" /> EVEEVO found 10 cars
+              </motion.div>
+              <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 1.1 }} className="flex gap-3 overflow-hidden">
+                {[{ t: "Audi Q4 e-tron", p: "£14,600", c: "#9bcb90" }, { t: "Skoda Enyaq", p: "£14,900", c: "#4fc0b4" }, { t: "BMW iX3", p: "£18,200", c: "#feac5e" }].map((c, i) => (
+                  <motion.div key={c.t} initial={{ x: 40, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 1.2 + i * 0.15 }} className="w-36 shrink-0 overflow-hidden rounded-xl bg-white text-[#12130e]">
+                    <div className="flex aspect-[4/3] items-center justify-center" style={{ background: `linear-gradient(135deg, ${c.c}55, ${c.c})` }}>
+                      <img src="/app/green-car.webp" alt="" className="w-28" />
+                    </div>
+                    <div className="p-2"><p className="text-sm font-semibold">{c.t}</p><p className="text-sm text-[#5c927a]">{c.p}</p></div>
+                  </motion.div>
+                ))}
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 1.8 }} className="max-w-[90%] text-white/85">
+                Here are electric SUVs under £20k. The Audi Q4 e-tron and Skoda Enyaq are roomy family picks. Want me to compare running costs?
+              </motion.div>
+            </div>
+          </div>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
   const reduce = useReducedMotion();
   const { scrollY } = useScroll();
-  const carX = useTransform(scrollY, [0, 500], [0, reduce ? 0 : 120]);
-  const heroFade = useTransform(scrollY, [0, 400], [1, reduce ? 1 : 0.35]);
+  const carX = useTransform(scrollY, [500, 1200], [0, reduce ? 0 : 120]);
+  const heroFade = useTransform(scrollY, [600, 1000], [1, reduce ? 1 : 0.35]);
 
   const { data: featuredCars, isLoading } = trpc.cars.featured.useQuery();
   const { data: funniestPicks } = trpc.cars.getFunniestPicks.useQuery({ limit: 8 });
 
-  const search = (e?: React.FormEvent) => {
-    e?.preventDefault();
-    navigate(q.trim() ? `/browse?search=${encodeURIComponent(q.trim())}` : "/browse");
-  };
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
@@ -48,58 +151,66 @@ export default function Home() {
       <SmartRail />
 
       <main className="flex-1">
-        {/* ── Hero: the app's forest road, drifting slowly, with the green car driving in ── */}
-        <section className="relative overflow-hidden">
-          <div className="relative h-[560px] md:h-[640px]">
-            <img src="/app/hero-road.webp" alt="" className="eveevo-kenburns absolute inset-0 h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#5c927a]/70 via-[#3f6b52]/45 to-[#12130e]/30" />
-            <motion.div style={{ opacity: heroFade }} className="container relative z-10 flex h-full flex-col justify-start pt-16 md:pt-24">
-              <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-lg font-medium text-white/90 md:text-xl">
-                Welcome!
+        {/* ── Hero: EVEEVO City in 3D. Every building is a feature; click one to go there. ── */}
+        <section className="relative overflow-hidden bg-[#0d1f14] text-white">
+          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_40%,rgba(155,203,144,.25),transparent_60%)]" />
+          <div className="relative grid grid-cols-1 lg:min-h-[720px] lg:grid-cols-[minmax(0,520px)_1fr]">
+            <div className="relative z-10 px-5 pb-6 pt-12 md:px-10 lg:py-24 lg:pl-[max(2.5rem,calc((100vw-1280px)/2+1rem))]">
+              <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm text-[#c3e6b9] ring-1 ring-white/15 backdrop-blur">
+                <Sparkles className="h-4 w-4" /> Welcome to EVEEVO City
               </motion.p>
-              <motion.h1
-                initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
-                className="mt-2 max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight text-white md:text-7xl"
-              >
-                Smart. Easy. <span className="text-[#c3e6b9]">Electric.</span>
+              <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
+                className="mt-4 text-5xl font-semibold leading-[1.02] tracking-tight md:text-7xl">
+                Smart. Easy. <span className="bg-gradient-to-r from-[#c3e6b9] via-[#9bcb90] to-[#4fc0b4] bg-clip-text text-transparent">Electric.</span>
               </motion.h1>
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="mt-4 max-w-xl text-lg text-white/85">
-                Find your next car, see what you can afford for free, then book a viewing or ask Rebecca. The same cars as the EVEEVO app.
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-4 max-w-md text-lg text-white/80">
+                Tell Rebecca, your AI car guide, what you need. Or ride along with the EVEEVO electric race car: every building it passes is part of EVEEVO.
               </motion.p>
-
-              <motion.form
-                onSubmit={search}
-                initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}
-                className="mt-8 flex w-full max-w-xl items-center gap-2 rounded-2xl bg-white/95 p-2 shadow-2xl backdrop-blur"
-              >
-                <Search className="ml-3 h-5 w-5 shrink-0 text-[#5c927a]" />
-                <input
-                  value={q} onChange={(e) => setQ(e.target.value)}
-                  placeholder="Make or model, e.g. Tesla Model 3"
-                  className="min-w-0 flex-1 bg-transparent px-1 py-2 text-[#12130e] outline-none placeholder:text-[#9a9a96]"
-                  aria-label="Search cars"
-                />
-                <button type="submit" className="rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-5 py-3 font-semibold text-white shadow-md transition-transform hover:scale-[1.03]">
-                  Find Next Car
-                </button>
-              </motion.form>
-
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+              <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }} className="mt-7">
+                <RebeccaAsk />
+              </motion.div>
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
                 {BODY_TYPES.map((b) => (
-                  <Link key={b} href={`/browse?bodyType=${b}`} className="shrink-0 rounded-full border border-white/40 bg-white/10 px-3.5 py-1.5 text-sm text-white backdrop-blur transition-colors hover:bg-white/25">
-                    {b}
-                  </Link>
+                  <Link key={b} href={`/browse?bodyType=${b}`} className="shrink-0 rounded-full border border-white/25 bg-white/5 px-3.5 py-1.5 text-sm text-white/90 backdrop-blur transition-colors hover:bg-white/15">{b}</Link>
                 ))}
               </motion.div>
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <AppStoreBadge dark={false} />
+                <a href="#chatgpt" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold ring-1 ring-white/15 transition hover:bg-white/20">
+                  <MessageCircle className="h-4 w-4" /> Also in ChatGPT
+                </a>
+              </div>
+            </div>
+            <div className="relative h-[420px] md:h-[520px] lg:absolute lg:inset-0 lg:left-[34%] lg:h-auto">
+              <Suspense fallback={<CityPoster />}>
+                <EvCity className="absolute inset-0" />
+              </Suspense>
+              <div className="pointer-events-none absolute inset-y-0 left-0 hidden w-24 bg-gradient-to-r from-[#0d1f14] to-transparent lg:block" />
+              <p className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/40 px-4 py-1.5 text-xs text-white/80 backdrop-blur">
+                Tap “Now passing”, or choose Explore and tap any building
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── The app's forest road, drifting, with the green car driving in ── */}
+        <section className="relative overflow-hidden">
+          <div className="relative h-[540px] md:h-[480px]">
+            <img src="/app/hero-road.webp" alt="" className="eveevo-kenburns absolute inset-0 h-full w-full object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#12130e]/40 via-[#3f6b52]/40 to-[#5c927a]/30" />
+            <motion.div style={{ opacity: heroFade }} className="container relative z-10 flex h-full flex-col justify-start pt-14 md:pt-20">
+              <Reveal>
+                <p className="text-lg font-medium text-white/90 md:text-xl">Welcome!</p>
+                <h2 className="mt-2 max-w-2xl text-4xl font-semibold leading-tight text-white md:text-6xl">The same journey as the EVEEVO app</h2>
+                <p className="mt-3 max-w-xl text-lg text-white/85">Find your next car, see what you can afford for free, then book a viewing or ask Rebecca.</p>
+              </Reveal>
             </motion.div>
           </div>
-
-          {/* White curve with the green car straddling it, as in the app */}
           <div className="relative -mt-24 h-40 bg-white md:-mt-28 md:h-48" style={{ borderTopLeftRadius: "50% 60px", borderTopRightRadius: "50% 60px" }}>
             <motion.img
               src="/app/green-car.webp" alt="A green electric car"
               style={{ x: carX }}
-              initial={{ opacity: 0, x: 160 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.1, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, x: 160 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
               className="eveevo-float absolute -top-36 right-[4%] w-[78%] max-w-[640px] drop-shadow-[0_30px_25px_rgba(0,0,0,.25)] md:-top-52 md:w-[46%]"
             />
           </div>
@@ -240,6 +351,9 @@ export default function Home() {
             </Reveal>
           </div>
         </section>
+
+        {/* ── EVEEVO in ChatGPT ── */}
+        <ChatGptSection />
 
         {/* ── Get the app ── */}
         <section className="relative overflow-hidden bg-gradient-to-br from-[#9bcb90] via-[#7fb47f] to-[#5c927a] py-16">

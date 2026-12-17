@@ -317,8 +317,8 @@ export { Rich };
 
 /* ───────────────────────── The app's bottom action bar ───────────────────────── */
 
-export function ActionBar({ phone, whatsapp, viewingHref, rebeccaHref, paid, sticky = true }: {
-  phone?: string | null; whatsapp?: string | null; viewingHref: string; rebeccaHref: string; paid: boolean; sticky?: boolean;
+export function ActionBar({ phone, whatsapp, viewingHref, rebeccaHref, onRebecca, paid, sticky = true }: {
+  phone?: string | null; whatsapp?: string | null; viewingHref: string; rebeccaHref: string; onRebecca?: () => void; paid: boolean; sticky?: boolean;
 }) {
   const btn = "flex h-14 items-center justify-center rounded-xl bg-[#9bcb90] text-[#12130e] shadow-[0_10px_24px_-12px_rgba(92,146,122,.9)] transition-transform hover:-translate-y-0.5";
   return (
@@ -331,7 +331,7 @@ export function ActionBar({ phone, whatsapp, viewingHref, rebeccaHref, paid, sti
         ) : (
           <a href={viewingHref} className={`${btn} flex-1 text-lg font-semibold`}>Book a viewing</a>
         )}
-        <a href={rebeccaHref} aria-label="Ask Rebecca" className={`${btn} w-14 shrink-0 overflow-hidden p-0`}><img src="/app/rebecca-icon.webp" alt="" className="h-full w-full object-cover" /></a>
+        <a href={rebeccaHref} onClick={onRebecca ? (e) => { e.preventDefault(); onRebecca(); } : undefined} aria-label="Ask Rebecca" className={`${btn} w-14 shrink-0 overflow-hidden p-0`}><img src="/app/rebecca-icon.webp" alt="" className="h-full w-full object-cover" /></a>
       </div>
     </div>
   );
