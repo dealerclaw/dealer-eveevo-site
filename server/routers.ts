@@ -24,6 +24,23 @@ export const appRouter = router({
   sync: syncRouter,
   import: importRouter,
   finance: financeRouter,
+  /** Ask Rebecca about a car: the same service the EVEEVO app's chat uses. */
+  rebecca: router({
+    ask: publicProcedure
+      .input(z.object({ question: z.string().trim().min(1).max(500), firebaseId: z.string().min(1).max(64) }))
+      .mutation(async ({ input }) => {
+        const url = `https://eveevo-af2fa.nw.r.appspot.com/querydata?querytext=${encodeURIComponent(input.question)}&docid=${encodeURIComponent(input.firebaseId)}`;
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+          if (!res.ok) return { ok: false as const, answer: "Sorry, I'm having trouble connecting right now. Please try again." };
+          let text = await res.text();
+          try { const j = JSON.parse(text); if (typeof j === "string") text = j; } catch { text = text.replace(/^"|"$/g, ""); }
+          return { ok: true as const, answer: text.replace(/\\n/g, "\n").replace(/\r\n/g, "\n").trim() };
+        } catch {
+          return { ok: false as const, answer: "Sorry, Rebecca took too long to answer. Please try again." };
+        }
+      }),
+  }),
   enquiries: enquiriesRouter,
   
   auth: router({

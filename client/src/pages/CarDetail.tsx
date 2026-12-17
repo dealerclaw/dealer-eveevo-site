@@ -1,619 +1,307 @@
-import { useAuth } from "@/_core/hooks/useAuth";
-import Header from "@/components/Header";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { trpc } from "@/lib/trpc";
-import {
-  ArrowLeft,
-  Battery,
-  Gauge,
-  Heart,
-  MapPin,
-  Settings,
-  Zap,
-  Clock,
-  DollarSign,
-  Loader2,
-  MessageCircle,
-  Store,
-  Phone,
-  Mail,
-  ExternalLink,
-  Car,
-} from "lucide-react";
-
-import TestDriveBookingDialog from "@/components/TestDriveBookingDialog";
-import FinanceCalculator from "@/components/FinanceCalculator";
-import CarImageGallery from "@/components/CarImageGallery";
-import AddToShortlistButton from "@/components/AddToShortlistButton";
-import RebeccaReviewPanel from "@/components/RebeccaReviewPanel";
-import { useEffect } from "react";
-import { useParams, useLocation } from "wouter";
+/**
+ * Car page — the EVEEVO app's car details screen, for the web.
+ * Order and content follow lib/features/car_section/.../car_details_screen.dart:
+ * gallery → name + headline → Rebecca's View → Free Finance Check → spec tiles
+ * → Real Range → Fuel cost per mile → Features → Car specifications → Top buying
+ * questions → dealer → call / chat / Book a viewing / Rebecca.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useParams, Link } from "wouter";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowLeft, ChevronLeft, ChevronRight, Heart, Share2, X, Store, BadgeCheck } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import { AskRebecca } from "@/components/eveevo/AskRebecca";
+import { FinanceBanner, Reveal, SmartRail, RepresentativeExample, AppStoreBadge } from "@/components/eveevo/AppUI";
+import {
+  useAppCar, useEvReference, cleanHeadline, parseReview, SpecTiles, RealRangeBars, FuelCostBars,
+  RebeccaViewCard, RebeccaReview, Accordion, KeyFeatures, TopBuyingQuestions, Rich, ActionBar,
+} from "@/components/eveevo/CarAppSections";
 
-export default function CarDetail() {
-  const { id } = useParams();
-  const [, navigate] = useLocation();
-  const { isAuthenticated, user } = useAuth();
+const CARS_BASE = "https://cars.eveevo.com/car/";
 
-  // Fetch car details
-  const { data: car, isLoading } = trpc.cars.getById.useQuery(
-    { id: parseInt(id || "0") },
-    { enabled: !!id }
-  );
-
-  // Fetch EV Database specs if evdbVehicleId is set
-  const { data: evSpec } = trpc.cars.getEvDbVehicle.useQuery(
-    { evdbId: car?.evdbVehicleId ?? 0 },
-    { enabled: !!car?.evdbVehicleId, retry: false }
-  );
-
-  // Track recently viewed vehicles
+function Gallery({ images, alt, onFav, fav }: { images: string[]; alt: string; onFav: () => void; fav: boolean }) {
+  const [i, setI] = useState(0);
+  const [full, setFull] = useState(false);
+  const n = images.length;
+  const go = (d: number) => setI((p) => (p + d + n) % n);
   useEffect(() => {
-    if (car && id) {
-      const carId = parseInt(id);
-      const stored = localStorage.getItem("recentlyViewed");
-      let recentlyViewed: number[] = [];
-      if (stored) {
-        try { recentlyViewed = JSON.parse(stored); } catch (e) { /* ignore */ }
-      }
-      recentlyViewed = recentlyViewed.filter(vid => vid !== carId);
-      recentlyViewed.unshift(carId);
-      recentlyViewed = recentlyViewed.slice(0, 10);
-      localStorage.setItem("recentlyViewed", JSON.stringify(recentlyViewed));
-    }
-  }, [car, id]);
-
-  // Favorites — only fire when we have a real DB user id (not 0, which means
-  // the backend auth.me hasn't resolved yet and the token cache is cold).
-  const utils = trpc.useUtils();
-  const hasRealUserId = isAuthenticated && (user?.id ?? 0) > 0;
-  const { data: favoritesList } = trpc.favorites.list.useQuery(undefined, {
-    enabled: hasRealUserId,
-    retry: false,
-    throwOnError: false,
+    const k = (e: KeyboardEvent) => { if (e.key === "ArrowLeft") go(-1); if (e.key === "ArrowRight") go(1); if (e.key === "Escape") setFull(false); };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   });
-  const carId = parseInt(id || "0");
-  const isFavorited = (favoritesList ?? []).some((f: any) => (f.favorite?.carId ?? f.car?.id) === carId);
-  const addFavoriteMutation = trpc.favorites.add.useMutation({
-    onSuccess: () => { utils.favorites.list.invalidate(); toast.success('Added to favourites'); },
-    onError: () => toast.error('Failed to save favourite'),
-  });
-  const removeFavoriteMutation = trpc.favorites.remove.useMutation({
-    onSuccess: () => { utils.favorites.list.invalidate(); toast.success('Removed from favourites'); },
-  });
-  const handleToggleFavorite = () => {
-    if (!isAuthenticated) { toast.info('Sign in to save favourites'); return; }
-    if (isFavorited) {
-      removeFavoriteMutation.mutate({ carId });
-    } else {
-      addFavoriteMutation.mutate({ carId });
-    }
+  const share = async () => {
+    const url = window.location.href;
+    try { if (navigator.share) await navigator.share({ title: alt, url }); else { await navigator.clipboard.writeText(url); toast.success("Link copied"); } } catch { /* cancelled */ }
   };
-
-  // Stripe checkout mutation
-  const createCheckout = trpc.reservations.createCheckout.useMutation({
-    onSuccess: (data) => {
-      if (data.checkoutUrl) {
-        toast.info("Redirecting to secure payment...");
-        window.open(data.checkoutUrl, '_blank');
-      }
-    },
-    onError: (error) => {
-      toast.error(error.message || "Failed to create checkout session");
-    },
-  });
-
-  const handleReserve = () => {
-    if (!isAuthenticated) {
-      toast.error("Please sign in to reserve a vehicle");
-      return;
-    }
-    if (!car) return;
-    createCheckout.mutate({ carId: car.id });
-  };
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </main>
-      </div>
-    );
-  }
-
-  if (!car) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-1 flex items-center justify-center">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold mb-2">Car not found</h2>
-            <p className="text-muted-foreground mb-4">The vehicle you're looking for doesn't exist.</p>
-            <Button onClick={() => navigate('/browse')}>Browse Vehicles</Button>
-          </div>
-        </main>
-      </div>
-    );
-  }
-
-  const images = car.images && car.images.length > 0 ? car.images : (car.mainImage ? [car.mainImage] : []);
-
-  // Determine drivetrain type badge
-  const drivetrainType = evSpec?.drivetrainType ?? null;
-  const drivetrainBadge = drivetrainType === "BEV"
-    ? { label: "⚡ Battery Electric (BEV)", className: "bg-secondary text-[#5C927A] border-primary" }
-    : drivetrainType === "PHEV"
-    ? { label: "🔌 Plug-in Hybrid (PHEV)", className: "bg-blue-100 text-blue-800 border-blue-300" }
-    : drivetrainType
-    ? { label: drivetrainType, className: "bg-yellow-100 text-yellow-800 border-yellow-300" }
-    : null;
-
+  const img = images[i] ?? "/app/green-car.webp";
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-
-      <main className="flex-1 py-8">
-        <div className="container">
-          {/* Back button */}
-          <Button variant="ghost" className="mb-6" onClick={() => navigate('/browse')}>
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Browse
-          </Button>
-
-          <div className="grid lg:grid-cols-3 gap-8">
-            {/* Left column - Images and main info */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Image Gallery */}
-              <CarImageGallery images={images} make={car.make} model={car.model} />
-
-              {!car.isAvailable && (
-                <Badge variant="destructive" className="text-lg px-4 py-2 w-full justify-center">
-                  Not Available
-                </Badge>
-              )}
-
-              {/* Vehicle title and badges */}
-              <div>
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex-1">
-                    <h1 className="text-3xl font-bold mb-2">
-                      {car.year} {car.make} {car.model}
-                    </h1>
-                    <div className="flex flex-wrap gap-2 items-center">
-                      <Badge variant="secondary">{car.condition}</Badge>
-                      {car.bodyType && <Badge variant="outline">{car.bodyType}</Badge>}
-                      {car.isFeatured && <Badge className="bg-primary">Featured</Badge>}
-                      {/* BEV / PHEV / Hybrid badge — shown as soon as evSpec loads */}
-                      {drivetrainBadge && (
-                        <Badge
-                          variant="outline"
-                          className={`font-semibold text-sm px-3 py-1 ${drivetrainBadge.className}`}
-                        >
-                          {drivetrainBadge.label}
-                        </Badge>
-                      )}
-                      {car.dealerClawCarId && (
-                        <Badge
-                          variant="outline"
-                          className="font-semibold text-sm px-3 py-1 bg-[#1a1a2e] text-white border-[#1a1a2e]"
-                        >
-                          DealerClaw Car
-                        </Badge>
-                      )}
-                      {car.rebeccaReview && (
-                        <Badge
-                          variant="outline"
-                          className="font-semibold text-sm px-3 py-1 bg-amber-100 text-amber-800 border-amber-300 cursor-pointer hover:bg-amber-200 transition-colors"
-                          onClick={() => document.getElementById('rebecca-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-                        >
-                          ⭐ Rebecca Reviewed — scroll to read
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={handleToggleFavorite}
-                    title={isFavorited ? 'Remove from favourites' : 'Add to favourites'}
-                  >
-                    <Heart className={`w-5 h-5 ${isFavorited ? 'fill-red-500 text-red-500' : ''}`} />
-                  </Button>
-                </div>
-
-                <p className="text-3xl font-bold text-primary mb-4">
-                  £{car.price ? parseInt(car.price).toLocaleString() : "N/A"}
-                </p>
-
-                {/* View Full EV Specs button — prominent, shown whenever evdbVehicleId is set */}
-                {car.evdbVehicleId && (
-                  <Button
-                    variant="outline"
-                    className="gap-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground font-semibold"
-                    onClick={() => window.open(`/ev-specs/${car.evdbVehicleId}`, '_blank')}
-                  >
-                    <Zap className="w-4 h-4" />
-                    View Full EV Specs
-                    <ExternalLink className="w-3 h-3 opacity-70" />
-                  </Button>
-                )}
-              </div>
-
-              {/* Key specifications */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Key Specifications</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Battery className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Real Range</p>
-                        <p className="font-semibold">{car.realRange || "N/A"} miles</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Zap className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Battery</p>
-                        <p className="font-semibold">{car.batteryCapacity || "N/A"} kWh</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Gauge className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">0-60 mph</p>
-                        <p className="font-semibold">{car.acceleration || "N/A"}s</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Settings className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Transmission</p>
-                        <p className="font-semibold">{car.transmission || "Automatic"}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Car className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Mileage</p>
-                        <p className="font-semibold">{car.mileage?.toLocaleString() || "N/A"} miles</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <Clock className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Fast Charge (10-80%)</p>
-                        <p className="font-semibold">{car.chargingTime ? `${car.chargingTime} min` : "N/A"}</p>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Description */}
-              {car.description && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Description</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground whitespace-pre-wrap">{car.description}</p>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Features */}
-              {car.features && car.features.length > 0 && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Features</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                      {car.features.map((feature, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          <div className="w-2 h-2 rounded-full bg-primary" />
-                          <span className="text-sm">{feature}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Rebecca Review Panel — anchored so the badge above can scroll to it */}
-              {car.rebeccaReview && (
-                <div id="rebecca-review">
-                  <RebeccaReviewPanel
-                    rebeccaReview={car.rebeccaReview}
-                    carTitle={`${car.year} ${car.make} ${car.model}`}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Right column - Reservation card and Finance Calculator */}
-            <div className="lg:col-span-1 space-y-6">
-              <Card className="sticky top-8">
-                <CardHeader>
-                  <CardTitle>Interested in this car?</CardTitle>
-                  <CardDescription>
-                    See what you can afford, then book a viewing
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between py-2">
-                      <span className="text-muted-foreground">Price</span>
-                      <span className="font-semibold text-lg">
-                        £{car.price ? parseInt(car.price).toLocaleString() : "N/A"}
-                      </span>
-                    </div>
-
-                    {car.color && (
-                      <div className="flex items-center justify-between py-2">
-                        <span className="text-muted-foreground">Color</span>
-                        <span className="font-medium">{car.color}</span>
-                      </div>
-                    )}
-
-                    {car.vin && (
-                      <div className="flex items-center justify-between py-2">
-                        <span className="text-muted-foreground">VIN</span>
-                        <span className="font-mono text-xs">{car.vin}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <Separator />
-
-                  {/* Same journey as the EVEEVO app: check what you can afford,
-                      then book a viewing or ask Rebecca. The car stays on sale. */}
-                  <Button
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
-                    size="lg"
-                    onClick={() => navigate(`/finance-check?carId=${car.id}`)}
-                    disabled={!car.isAvailable}
-                  >
-                    {car.isAvailable ? "Check what you can afford" : "No longer available"}
-                  </Button>
-
-                  {car.firebaseId ? (
-                    <>
-                      <Button asChild variant="outline" className="w-full" size="lg">
-                        <a href={`https://cars.eveevo.com/car/${encodeURIComponent(car.firebaseId)}?s=website#viewing`}>Book a viewing</a>
-                      </Button>
-                      <Button asChild variant="outline" className="w-full" size="lg">
-                        <a href={`https://cars.eveevo.com/car/${encodeURIComponent(car.firebaseId)}?s=website#rebecca`}>Ask Rebecca about this car</a>
-                      </Button>
-                    </>
-                  ) : car.dealer ? (
-                    <TestDriveBookingDialog
-                      carId={car.id}
-                      dealerId={car.dealer.id}
-                      carName={`${car.year} ${car.make} ${car.model}`}
-                    />
-                  ) : null}
-
-                  {/* Add to Shortlist button for dealer users viewing dealer marketplace items */}
-                  {user?.role === 'dealer' && car.marketplace === 'dealer_only' && (
-                    <AddToShortlistButton carId={car.id} carName={`${car.year} ${car.make} ${car.model}`} />
-                  )}
-
-                  {car.dealer?.whatsappNumber && (
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      size="lg"
-                      onClick={() => {
-                        const message = `Hi, I'm interested in your ${car.year} ${car.make} ${car.model} listed on EVEEVO for £${car.price ? parseFloat(car.price.toString()).toLocaleString() : 'N/A'}`;
-                        window.open(`https://wa.me/${car.dealer!.whatsappNumber!.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`, '_blank');
-                      }}
-                    >
-                      <MessageCircle className="w-4 h-4 mr-2" />
-                      WhatsApp the dealer
-                    </Button>
-                  )}
-
-                  <div className="pt-4 space-y-2 text-sm text-muted-foreground">
-                    <p>✓ Free for buyers</p>
-                    <p>✓ See your credit score and what you can afford</p>
-                    <p>✓ The car stays on sale until you buy it</p>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Dealer Information */}
-              {car.dealer && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Store className="w-5 h-5" />
-                      Dealer Information
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div>
-                      <p className="font-semibold text-lg">{car.dealer.name}</p>
-                    </div>
-                    {car.dealer.email && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <Mail className="w-4 h-4 text-muted-foreground" />
-                        <a href={`mailto:${car.dealer.email}`} className="text-primary hover:underline">
-                          {car.dealer.email}
-                        </a>
-                      </div>
-                    )}
-                    {car.dealer.phone && (
-                      <div className="flex items-center gap-2 text-sm">
-                        <Phone className="w-4 h-4 text-muted-foreground" />
-                        <a href={`tel:${car.dealer.phone}`} className="text-primary hover:underline">
-                          {car.dealer.phone}
-                        </a>
-                      </div>
-                    )}
-                    {car.dealer.address && (
-                      <div className="flex items-start gap-2 text-sm">
-                        <MapPin className="w-4 h-4 text-muted-foreground mt-0.5" />
-                        <p className="text-muted-foreground">{car.dealer.address}</p>
-                      </div>
-                    )}
-                    {car.dealer.id && (
-                      <Button
-                        variant="outline"
-                        className="w-full mt-2"
-                        onClick={() => navigate(`/dealers/${car.dealer!.id}`)}
-                      >
-                        View Dealer Profile
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* DealerClaw info block — shown for DealerClaw-sourced cars */}
-              {car.dealerClawCarId && (
-                <Card className="bg-[#1a1a2e] text-white border-0">
-                  <CardContent className="p-5 space-y-3">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm">DealerClaw Car</span>
-                      <span className="text-white/60 text-xs">Dealer-promoted stock</span>
-                    </div>
-                    <p className="text-white/80 text-xs leading-relaxed">
-                      This vehicle is promoted by a dealer using DealerClaw, EVEEVO's AI stock-selling engine. It may be a petrol, diesel, hybrid or value car — not part of EVEEVO's core electric car recommendations.
-                    </p>
-                    {car.fuelType && !['Electric', 'Plug-in Hybrid'].includes(car.fuelType) && (
-                      <div className="pt-2 border-t border-white/10">
-                        <p className="text-white/70 text-xs mb-2">Thinking about going electric?</p>
-                        <Button
-                          size="sm"
-                          className="bg-[#9BCB90] text-[#1a1a2e] hover:bg-[#8aba7f] font-semibold text-xs"
-                          onClick={() => navigate(`/browse?maxPrice=${car.price ?? 20000}`)}
-                        >
-                          Compare EV Alternatives
-                        </Button>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Finance Calculator */}
-              {car.price && (
-                <FinanceCalculator
-                  vehiclePrice={parseInt(car.price)}
-                  carId={car.id}
-                />
-              )}
-            </div>
-          </div>
+    <div>
+      <div className="group relative aspect-[4/3] overflow-hidden rounded-none bg-[#ececea] md:aspect-[16/10] md:rounded-3xl">
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.img
+            key={img} src={img} alt={alt}
+            initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}
+            drag={n > 1 ? "x" : false} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.2}
+            onDragEnd={(_, info) => { if (info.offset.x < -60) go(1); if (info.offset.x > 60) go(-1); }}
+            onClick={() => setFull(true)}
+            className="absolute inset-0 h-full w-full cursor-zoom-in object-cover"
+          />
+        </AnimatePresence>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
+        <Link href="/browse" aria-label="Back" className="absolute left-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><ArrowLeft className="h-6 w-6" /></Link>
+        <div className="absolute right-4 top-4 flex gap-2">
+          <button onClick={share} aria-label="Share" className="flex h-12 w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><Share2 className="h-5 w-5" /></button>
+          <button onClick={onFav} aria-label="Save" className="flex h-12 w-12 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><Heart className={`h-6 w-6 ${fav ? "fill-[#9bcb90] text-[#9bcb90]" : ""}`} /></button>
         </div>
-      </main>
-
-      {/* Similar Vehicles Section */}
-      <SimilarVehiclesSection carId={parseInt(id || "0")} />
+        {n > 1 && (
+          <>
+            <button onClick={() => go(-1)} aria-label="Previous photo" className="absolute left-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#12130e] opacity-0 shadow transition group-hover:opacity-100 md:flex"><ChevronLeft /></button>
+            <button onClick={() => go(1)} aria-label="Next photo" className="absolute right-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-[#12130e] opacity-0 shadow transition group-hover:opacity-100 md:flex"><ChevronRight /></button>
+          </>
+        )}
+        <span className="absolute bottom-4 left-4 rounded-full bg-black/45 px-3 py-1 text-white backdrop-blur">{n ? i + 1 : 0} / {n}</span>
+      </div>
+      {n > 1 && (
+        <div className="mt-3 hidden gap-2 overflow-x-auto pb-1 md:flex">
+          {images.slice(0, 24).map((src, k) => (
+            <button key={src + k} onClick={() => setI(k)} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg ring-2 transition ${k === i ? "ring-[#9bcb90]" : "opacity-70 ring-transparent hover:opacity-100"}`}>
+              <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+      <AnimatePresence>
+        {full && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95" onClick={() => setFull(false)}>
+            <img src={img} alt={alt} className="max-h-[90vh] max-w-[94vw] object-contain" />
+            <button aria-label="Close" className="absolute right-5 top-5 text-white"><X className="h-8 w-8" /></button>
+            {n > 1 && <>
+              <button onClick={(e) => { e.stopPropagation(); go(-1); }} aria-label="Previous photo" className="absolute left-4 text-white"><ChevronLeft className="h-10 w-10" /></button>
+              <button onClick={(e) => { e.stopPropagation(); go(1); }} aria-label="Next photo" className="absolute right-4 text-white"><ChevronRight className="h-10 w-10" /></button>
+            </>}
+            <span className="absolute bottom-6 text-white/80">{i + 1} / {n}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-// Similar Vehicles Component
-function SimilarVehiclesSection({ carId }: { carId: number }) {
-  const [, navigate] = useLocation();
-  const { data: similarCars, isLoading } = trpc.cars.getSimilarCars.useQuery(
-    { carId, limit: 4 },
-    { enabled: !!carId }
-  );
-
-  if (isLoading || !similarCars || similarCars.length === 0) {
-    return null;
-  }
-
+function Section({ id, title, action, children }: { id?: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="bg-muted/30 py-12">
-      <div className="container">
-        <h2 className="text-2xl font-bold mb-6">Similar Vehicles</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {similarCars.map((car) => (
-            <Card
-              key={car.id}
-              className="overflow-hidden hover:shadow-lg transition-shadow cursor-pointer"
-              onClick={() => navigate(`/cars/${car.id}`)}
-            >
-              <div className="aspect-video relative bg-muted">
-                {car.mainImage ? (
-                  <img
-                    src={car.mainImage}
-                    alt={`${car.make} ${car.model}`}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <span className="text-muted-foreground">No image</span>
-                  </div>
-                )}
-              </div>
-              <CardHeader>
-                <CardTitle className="text-lg">
-                  {car.year} {car.make} {car.model}
-                </CardTitle>
-                <CardDescription className="flex items-center gap-2">
-                  <Badge variant="outline">{car.condition}</Badge>
-                  {car.mileage && <span>{car.mileage.toLocaleString()} miles</span>}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Price</span>
-                    <span className="text-xl font-bold">
-                      £{car.price ? parseFloat(car.price.toString()).toLocaleString() : 'N/A'}
-                    </span>
-                  </div>
-                  {car.realRange && (
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Real Range</span>
-                      <span>{car.realRange} miles</span>
-                    </div>
-                  )}
-                  {car.batteryCapacity && (
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-muted-foreground">Battery</span>
-                      <span>{car.batteryCapacity} kWh</span>
-                    </div>
-                  )}
-                </div>
-                <Button className="w-full mt-4" variant="outline">
-                  View Details
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
+    <Reveal>
+      <section id={id} className="scroll-mt-24">
+        <div className="mb-4 flex items-end justify-between gap-4">
+          <h2 className="text-3xl font-semibold text-[#12130e]">{title}</h2>
+          {action}
+        </div>
+        {children}
+      </section>
+    </Reveal>
+  );
+}
+
+export default function CarDetail() {
+  const { id } = useParams();
+  const carId = parseInt(id || "0", 10);
+  const { isAuthenticated, user } = useAuth();
+  const { data: car, isLoading } = trpc.cars.getById.useQuery({ id: carId }, { enabled: !!carId });
+
+  const app = useAppCar(car?.firebaseId);
+  const vehicleId = car?.evdbVehicleId ?? app?.Vehicle_ID ?? app?.vehicleId;
+  const ev = useEvReference(vehicleId);
+  const review = useMemo(() => parseReview(ev?.rebeccaReview ?? car?.rebeccaReview), [ev, car]);
+  const [showReview, setShowReview] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+
+  // Favourites (unchanged behaviour)
+  const utils = trpc.useUtils();
+  const hasRealUserId = isAuthenticated && (user?.id ?? 0) > 0;
+  const { data: favoritesList } = trpc.favorites.list.useQuery(undefined, { enabled: hasRealUserId, retry: false, throwOnError: false });
+  const isFavorited = (favoritesList ?? []).some((f: any) => (f.favorite?.carId ?? f.car?.id) === carId);
+  const addFav = trpc.favorites.add.useMutation({ onSuccess: () => { utils.favorites.list.invalidate(); toast.success("Added to favourites"); } });
+  const removeFav = trpc.favorites.remove.useMutation({ onSuccess: () => { utils.favorites.list.invalidate(); toast.success("Removed from favourites"); } });
+  const toggleFav = () => {
+    if (!isAuthenticated) { toast.info("Sign in to save favourites"); return; }
+    isFavorited ? removeFav.mutate({ carId }) : addFav.mutate({ carId });
+  };
+
+  // Recently viewed
+  useEffect(() => {
+    if (!car) return;
+    let list: number[] = [];
+    try { list = JSON.parse(localStorage.getItem("recentlyViewed") || "[]"); } catch { /* ignore */ }
+    localStorage.setItem("recentlyViewed", JSON.stringify([carId, ...list.filter((v) => v !== carId)].slice(0, 10)));
+  }, [car, carId]);
+
+  useEffect(() => {
+    if (window.location.hash === "#rebecca-review") setShowReview(true);
+    if (window.location.hash === "#rebecca") setChatOpen(true);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-screen flex-col"><Header />
+        <div className="container py-8"><div className="aspect-[16/10] animate-pulse rounded-3xl bg-[#f2f2f0]" /></div>
+      </div>
+    );
+  }
+  if (!car) {
+    return (
+      <div className="flex min-h-screen flex-col"><Header />
+        <div className="container flex flex-1 flex-col items-center justify-center py-24 text-center">
+          <img src="/app/green-car.webp" alt="" className="w-72 opacity-70" />
+          <h1 className="mt-6 text-3xl font-semibold">This car has been sold or removed</h1>
+          <Link href="/browse" className="mt-6 rounded-xl bg-[#9bcb90] px-6 py-3 font-semibold text-[#12130e]">Find your next car</Link>
         </div>
       </div>
-    </section>
+    );
+  }
+
+  const images: string[] = Array.isArray(car.images) && car.images.length ? (car.images as string[]) : car.mainImage ? [car.mainImage] : [];
+  const make = String(car.make ?? "");
+  const name = `${make} ${car.model ?? ""}`.trim().toUpperCase();
+  const headline = cleanHeadline(app?.ad_hdline ?? app?.adHdline);
+  const price = car.price ? `£${Math.round(parseFloat(String(car.price))).toLocaleString()}` : "";
+  const features: string[] = Array.isArray(app?.additionalFeatures) ? app!.additionalFeatures.filter((f: any) => typeof f === "string") : Array.isArray(car.features) ? (car.features as string[]) : [];
+  const description: string = (app?.ad_desc ?? car.description ?? "") as string;
+  const questions = Array.isArray(ev?.questions) ? ev!.questions.filter((q: any) => q?.question && q?.answer) : [];
+  const paid = app?.dealerPaid === true;
+  const whatsapp: string | null = app?.dealerWhatsAppUrl || (app?.sellerWhatAppTel ? `https://wa.me/${String(app.sellerWhatAppTel).replace(/\D/g, "")}` : null) || (car.dealer?.whatsappNumber ? `https://wa.me/${String(car.dealer.whatsappNumber).replace(/\D/g, "")}` : null);
+  const phone: string | null = app?.sellerPrimaryTel || car.dealer?.phone || null;
+  const viewingHref = car.firebaseId ? `${CARS_BASE}${encodeURIComponent(car.firebaseId)}?s=website#viewing` : "#";
+  const rebeccaHref = car.firebaseId ? `${CARS_BASE}${encodeURIComponent(car.firebaseId)}?s=website#rebecca` : "#";
+  const reviewTitle = `${make} ${car.model ?? ""}${car.year ? ` (${car.year})` : ""}`;
+
+  return (
+    <div className="flex min-h-screen flex-col bg-white pb-24 md:pb-0">
+      <Header />
+      <SmartRail />
+
+      <main className="flex-1">
+        <div className="mx-auto w-full max-w-7xl md:px-6 md:pt-8">
+          <div className="grid gap-10 lg:grid-cols-[1fr_380px]">
+            {/* ── Left: the app's car screen ── */}
+            <div className="min-w-0">
+              <Gallery images={images} alt={`${car.year ?? ""} ${make} ${car.model ?? ""}`} onFav={toggleFav} fav={isFavorited} />
+
+              <div className="space-y-10 px-4 pt-6 md:px-0">
+                <Reveal>
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <h1 className="text-4xl font-semibold tracking-tight text-[#12130e] md:text-5xl">{name}</h1>
+                    {price && <span className="text-3xl font-semibold text-[#5c927a] lg:hidden">{price}</span>}
+                  </div>
+                  {headline && <p className="mt-3 text-xl font-medium text-[#12130e]">{headline}</p>}
+                </Reveal>
+
+                {review && <Reveal><RebeccaViewCard review={review} onOpen={() => setShowReview(true)} /></Reveal>}
+
+                <Reveal><FinanceBanner carId={car.id} /></Reveal>
+
+                <SpecTiles app={app} ev={ev} car={car} />
+
+                {ev && (
+                  <Section id="real-range" title="Real Range" action={<span className="hidden text-sm text-[#b4b4b4] sm:inline">Miles on a full charge</span>}>
+                    <RealRangeBars ev={ev} />
+                  </Section>
+                )}
+
+                {ev && (
+                  <Section id="fuel-cost" title="Fuel cost per mile" action={<span className="hidden text-sm text-[#b4b4b4] sm:inline">Pence per mile by tariff</span>}>
+                    <FuelCostBars ev={ev} />
+                  </Section>
+                )}
+
+                <Section title="Features" action={description ? <a href="#full-description" className="font-medium text-[#9bcb90] underline underline-offset-4">Full Description</a> : undefined}>
+                  <div className="space-y-3">
+                    <Accordion title="Key features" defaultOpen={features.length > 0 && features.length <= 12}>
+                      {features.length ? <KeyFeatures features={features} /> : <p className="text-[#6b6b68]">The dealer hasn't listed key features for this car yet.</p>}
+                    </Accordion>
+                    {description && (
+                      <div id="full-description" className="scroll-mt-24">
+                        <Accordion title="Full Description"><Rich text={description} /></Accordion>
+                      </div>
+                    )}
+                  </div>
+                </Section>
+
+                {ev?.carSpecification && (
+                  <Section title="Car specifications">
+                    <Accordion title={`${make} ${car.model ?? ""} specifications`}><Rich text={String(ev.carSpecification)} /></Accordion>
+                  </Section>
+                )}
+
+                {questions.length > 0 && (
+                  <Section title="Top buying questions"><TopBuyingQuestions questions={questions} /></Section>
+                )}
+
+                {review && (
+                  <Section id="rebecca-review" title="Rebecca Reviews">
+                    {showReview ? (
+                      <RebeccaReview review={review} title={reviewTitle} />
+                    ) : (
+                      <button onClick={() => setShowReview(true)} className="w-full rounded-2xl bg-gradient-to-r from-[#4fc0b4] to-[#2a9d8f] p-6 text-left text-white transition-transform hover:-translate-y-0.5">
+                        <span className="block text-2xl font-semibold">Read Rebecca's full review</span>
+                        <span className="block text-white/90">Exterior, interior, performance, running costs and who it's for.</span>
+                      </button>
+                    )}
+                  </Section>
+                )}
+
+                {car.dealer && (
+                  <Reveal>
+                    <div className="flex items-center gap-4 rounded-2xl bg-[#fafafa] p-5 ring-1 ring-black/5">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-xl bg-[rgba(155,203,144,.25)] text-[#5c927a]"><Store className="h-7 w-7" /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 truncate text-lg font-semibold text-[#12130e]">{car.dealer.name}{car.dealer.isVerified && <BadgeCheck className="h-5 w-5 text-[#5c927a]" />}</p>
+                        {car.dealer.city && <p className="text-[#6b6b68]">{car.dealer.city}</p>}
+                      </div>
+                      <Link href={`/dealers/${car.dealer.id}`} className="rounded-lg bg-[#12130e] px-4 py-2 text-sm font-semibold text-white">Dealer's cars</Link>
+                    </div>
+                  </Reveal>
+                )}
+
+                <p className="text-center text-sm text-[#30302e]">
+                  The <a href="https://eveevo.uk/privacy/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Privacy Statement</a> and{" "}
+                  <a href="https://eveevo.uk/idd/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Initial Disclosures Documents</a>
+                </p>
+                <RepresentativeExample />
+              </div>
+            </div>
+
+            {/* ── Right (desktop): sticky price + actions ── */}
+            <aside className="hidden lg:block">
+              <div className="sticky top-24 space-y-4">
+                <div className="rounded-3xl bg-white p-6 shadow-[0_24px_60px_-30px_rgba(18,19,14,.45)] ring-1 ring-black/5">
+                  <p className="text-sm text-[#6b6b68]">{[car.year, car.mileage != null ? `${Number(car.mileage).toLocaleString()} miles` : null, car.fuelType].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-1 text-4xl font-semibold text-[#5c927a]">{price}</p>
+                  <div className="mt-5">
+                    <ActionBar sticky={false} phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} onRebecca={car.firebaseId ? () => setChatOpen(true) : undefined} paid={paid} />
+                  </div>
+                  <ul className="mt-5 space-y-1.5 text-sm text-[#30302e]">
+                    <li>✓ Free for buyers</li>
+                    <li>✓ See your credit score and what you can afford</li>
+                    <li>✓ The car stays on sale until you buy it</li>
+                  </ul>
+                </div>
+                <FinanceBanner carId={car.id} compact />
+                <div className="rounded-3xl bg-gradient-to-br from-[#9bcb90] to-[#5c927a] p-6 text-white">
+                  <p className="text-lg font-semibold">Take this car with you</p>
+                  <p className="mb-4 text-sm text-white/90">Save it in the EVEEVO app and chat with Rebecca on the go.</p>
+                  <AppStoreBadge />
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </main>
+
+      <AskRebecca open={chatOpen} onClose={() => setChatOpen(false)} firebaseId={car.firebaseId} carName={`${make} ${car.model ?? ""}`.trim()} />
+      <ActionBar phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} onRebecca={car.firebaseId ? () => setChatOpen(true) : undefined} paid={paid} />
+      <Footer />
+    </div>
   );
 }

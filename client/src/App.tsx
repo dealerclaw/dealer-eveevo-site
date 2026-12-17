@@ -12,6 +12,7 @@ const Browse = lazy(() => import("./pages/Browse"));
 const CarDetail = lazy(() => import("./pages/CarDetail"));
 const LifestyleSearch = lazy(() => import("./pages/LifestyleSearch"));
 const Compare = lazy(() => import("./pages/Compare"));
+const SmartPage = lazy(() => import("./pages/SmartPage"));
 const Finance = lazy(() => import("./pages/Finance"));
 const FinanceCheck = lazy(() => import("./pages/FinanceCheck"));
 const BecomeADealer = lazy(() => import("./pages/BecomeADealer"));
@@ -100,6 +101,7 @@ function Router() {
         <Route path="/cars/:id" component={CarDetail} />
         <Route path="/lifestyle-search" component={LifestyleSearch} />
         <Route path="/compare" component={Compare} />
+        <Route path="/smart/:slug" component={SmartPage} />
         <Route path="/become-a-dealer" component={BecomeADealer} />
         <Route path="/dealer/onboarding" component={DealerOnboarding} />
         <Route path="/reservations" component={MyReservations} />

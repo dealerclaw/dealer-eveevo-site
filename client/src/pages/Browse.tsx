@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from "react";
 import Header from "@/components/Header";
+import { AppCarCard, SmartRail } from "@/components/eveevo/AppUI";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -89,6 +90,8 @@ export default function Browse() {
     const params = new URLSearchParams(window.location.search);
     
     // Body type filter
+    const q = params.get('search');
+    if (q) setSearchTerm(q);
     const bodyType = params.get('bodyType');
     if (bodyType) {
       // Note: This would need proper body type filtering in the backend
@@ -315,14 +318,22 @@ export default function Browse() {
     <div className="min-h-screen flex flex-col">
       <Header />
       
-      <main className="flex-1 py-8">
-        <div className="container">
-          <div className="mb-8">
-            <h1 className="text-4xl font-bold mb-2">Browse Electric & Hybrid Vehicles</h1>
-            <p className="text-xl text-muted-foreground">
-              Thousands of cars from UK dealers, the same as in the EVEEVO app
-            </p>
+      <SmartRail />
+      <main className="flex-1 pb-8">
+        {/* The app's "Search EVs" header with its three search tabs */}
+        <section className="relative mb-8 overflow-hidden bg-gradient-to-r from-[#a9b48f] via-[#9bc495] to-[#8fd09a]">
+          <img src="/app/hero-road.webp" alt="" className="eveevo-kenburns absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-multiply" />
+          <div className="container relative py-10 text-center">
+            <h1 className="text-4xl font-medium text-[#12130e] md:text-5xl">Search EVs</h1>
+            <p className="mt-2 text-[#12130e]/75">Thousands of cars from UK dealers, the same as in the EVEEVO app</p>
+            <nav className="mx-auto mt-6 flex max-w-xl justify-center gap-2 rounded-2xl bg-white/40 p-1.5 backdrop-blur">
+              <Link href="/lifestyle-search" className="flex-1 rounded-xl px-4 py-2.5 text-[#30302e] transition hover:bg-white/60">My LifeStyle</Link>
+              <span className="flex-1 rounded-xl bg-white px-4 py-2.5 font-semibold text-[#5c927a] shadow">Classic Search</span>
+              <Link href="/dealerclaw-cars" className="flex-1 rounded-xl px-4 py-2.5 text-[#30302e] transition hover:bg-white/60">Petrol &amp; Diesel</Link>
+            </nav>
           </div>
+        </section>
+        <div className="container">
           
           {/* Mobile Filter Toggle */}
           <div className="lg:hidden mb-4">
@@ -336,7 +347,7 @@ export default function Browse() {
             </Button>
           </div>
 
-          <div className="grid lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
             {/* Filters Sidebar */}
             <aside className={`lg:col-span-1 ${showMobileFilters ? 'block' : 'hidden lg:block'}`}>
               <Card className="sticky top-20">
@@ -590,7 +601,7 @@ export default function Browse() {
             </aside>
 
             {/* Cars Grid */}
-            <div className="lg:col-span-3">
+            <div className="min-w-0 lg:col-span-3">
               {isLoading ? (
                 <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
                   {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -632,156 +643,7 @@ export default function Browse() {
                   </div>
                   <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {paginatedCars.map((car) => (
-                      <Card key={car.id} className="hover:shadow-lg transition-shadow cursor-pointer h-full" onClick={() => navigate(`/cars/${car.id}`)}>
-                          <div className="relative h-48 overflow-hidden rounded-t-lg">
-                            {car.mainImage ? (
-                              <img
-                                src={car.mainImage}
-                                alt={`${car.make} ${car.model}`}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full bg-muted flex items-center justify-center">
-                                <Car className="w-16 h-16 text-muted-foreground" />
-                              </div>
-                            )}
-                            <div className="absolute top-2 right-2 flex gap-2">
-                              <Button
-                                size="icon"
-                                variant="secondary"
-                                className="rounded-full"
-                                onClick={(e) => toggleFavorite(car.id, e)}
-                                title={favoritedIds.has(car.id) ? 'Remove from favourites' : 'Add to favourites'}
-                              >
-                                <Heart className={`h-4 w-4 ${favoritedIds.has(car.id) ? 'fill-red-500 text-red-500' : ''}`} />
-                              </Button>
-                              <Button
-                                size="icon"
-                                variant={compareIds.includes(car.id) ? "default" : "secondary"}
-                                className="rounded-full"
-                                onClick={(e) => toggleCompare(car.id, e)}
-                              >
-                                <GitCompare className="h-4 w-4" />
-                              </Button>
-                            </div>
-                            <div className="absolute top-2 left-2 flex flex-col gap-1">
-                              {car.condition && (
-                                <span className="px-3 py-1 bg-primary text-primary-foreground text-xs font-medium rounded-full">
-                                  {car.condition === 'new' ? 'New' : 'Used'}
-                                </span>
-                              )}
-                              {car.drivetrainType === 'BEV' && (
-                                <span className="px-2 py-0.5 bg-primary text-primary-foreground text-xs font-semibold rounded-full flex items-center gap-1">
-                                  <Zap className="w-3 h-3" /> BEV
-                                </span>
-                              )}
-                              {car.drivetrainType === 'PHEV' && (
-                                <span className="px-2 py-0.5 bg-blue-600 text-white text-xs font-semibold rounded-full">
-                                  🔌 PHEV
-                                </span>
-                              )}
-                              {car.drivetrainType && car.drivetrainType !== 'BEV' && car.drivetrainType !== 'PHEV' && (
-                                <span className="px-2 py-0.5 bg-yellow-500 text-white text-xs font-semibold rounded-full">
-                                  {car.drivetrainType}
-                                </span>
-                              )}
-                              {car.dealerClawCarId && (
-                                <span className="px-2 py-0.5 bg-purple-700 text-white text-xs font-semibold rounded-full flex items-center gap-1">
-                                  🐾 DealerClaw
-                                </span>
-                              )}
-                              {car.rebeccaReview && (
-                                <span className="px-2 py-0.5 bg-violet-600 text-white text-xs font-semibold rounded-full flex items-center gap-1">
-                                  ⭐ Rebecca Reviewed
-                                </span>
-                              )}
-                            </div>
-                            {car.images && car.images.length > 1 && (
-                              <div className="absolute bottom-2 left-2">
-                                <span className="px-2 py-1 bg-black/70 text-white text-xs font-medium rounded-full flex items-center gap-1">
-                                  <Images className="w-3 h-3" />
-                                  {car.images.length}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                          <CardHeader>
-                            <CardTitle className="line-clamp-1">
-                              {car.make} {car.model}
-                            </CardTitle>
-                            <CardDescription className="flex items-center justify-between">
-                              <span>{car.year && <span>{car.year}</span>}</span>
-                              {car.dealerName && (
-                                <Badge variant="secondary" className="text-xs">
-                                  <Store className="w-3 h-3 mr-1" />
-                                  {car.dealerName}
-                                </Badge>
-                              )}
-                            </CardDescription>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="space-y-2">
-                              {car.price && (
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">Price</span>
-                                  <span className="font-semibold text-lg text-primary">
-                                    £{parseFloat(car.price).toLocaleString()}
-                                  </span>
-                                </div>
-                              )}
-                              {car.rebeccaReview && (() => {
-                                try {
-                                  const review = JSON.parse(car.rebeccaReview);
-                                  const hook = review?.openingHook;
-                                  const fallback = review?.finalVerdict?.oneLineSummary || review?.finalVerdict?.rebeccaVerdict || review?.verdict || review?.summary;
-                                  const text = hook || fallback;
-                                  if (!text) return null;
-                                  // Show first sentence of hook as teaser
-                                  const teaser = hook
-                                    ? (text.split(/\.\s/)[0] + '.').replace(/^"|"$/g, '')
-                                    : text;
-                                  return (
-                                    <p className="text-xs italic text-amber-700 dark:text-amber-400 line-clamp-2 pt-0.5 flex items-start gap-1">
-                                      <span className="flex-shrink-0">😆</span>
-                                      <span>&ldquo;{teaser}&rdquo;</span>
-                                    </p>
-                                  );
-                                } catch { return null; }
-                              })()}
-                              {car.realRange && (
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground flex items-center">
-                                    <Battery className="w-4 h-4 mr-1" /> Real Range
-                                  </span>
-                                  <span className="font-medium">{car.realRange} miles</span>
-                                </div>
-                              )}
-                              {car.batteryCapacity && (
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">Battery</span>
-                                  <span className="font-medium">{car.batteryCapacity} kWh</span>
-                                </div>
-                              )}
-                              {car.mileage && (
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground flex items-center">
-                                    <Car className="w-4 h-4 mr-1" /> Mileage
-                                  </span>
-                                  <span className="font-medium">{car.mileage.toLocaleString()} miles</span>
-                                </div>
-                              )}
-                            </div>
-                            {car.dealerId && (
-                              <div className="mt-4 pt-4 border-t" onClick={(e) => e.stopPropagation()}>
-                                <TestDriveBookingDialog
-                                  carId={car.id}
-                                  dealerId={car.dealerId}
-                                  carName={`${car.year} ${car.make} ${car.model}`}
-                                />
-                              </div>
-                            )}
-                          </CardContent>
-                        </Card>
+                      <AppCarCard key={car.id} car={car} />
                     ))}
                   </div>
                   

@@ -30,7 +30,7 @@ export default function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-black/5 bg-white/80 shadow-[0_8px_30px_-20px_rgba(18,19,14,.35)] backdrop-blur-xl">
       <div className="container flex h-16 items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center">
@@ -152,7 +152,10 @@ export default function Header() {
               <Button variant="ghost" asChild>
                 <Link href="/sign-in">Sign In</Link>
               </Button>
-              <Button asChild>
+              <Link href="/finance-check" className="hidden lg:inline-flex rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-2 text-sm font-semibold text-white shadow-md transition-transform hover:-translate-y-0.5">
+                Free Finance Check
+              </Link>
+              <Button asChild className="rounded-xl">
                 <Link href="/sign-up">Sign Up</Link>
               </Button>
             </div>

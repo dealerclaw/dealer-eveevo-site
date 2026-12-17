@@ -179,3 +179,11 @@
     }
   }
 }
+/* EVEEVO motion: slow drift on hero photos, gentle float on the hero car. */
+@keyframes eveevo-kenburns { from { transform: scale(1.04) translate3d(0,0,0); } to { transform: scale(1.16) translate3d(-2%,-2%,0); } }
+@keyframes eveevo-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes eveevo-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.eveevo-kenburns { animation: eveevo-kenburns 22s ease-in-out infinite alternate; will-change: transform; }
+.eveevo-float { animation: eveevo-float 6s ease-in-out infinite; }
+.eveevo-marquee { animation: eveevo-marquee 40s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .eveevo-kenburns, .eveevo-float, .eveevo-marquee { animation: none; } }

@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, CheckCircle, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
-import CreditScoreGauge from "@/components/CreditScoreGauge";
+import { AppCreditDial } from "@/components/eveevo/AppCreditDial";
 import { toast } from "sonner";
 
 interface FinanceFormData {
@@ -25,7 +25,16 @@ interface FinanceFormData {
   timeAtPropertyYears: number;
   timeAtPropertyMonths: number;
   address: string;
+  houseNameNumber: string;
+  street: string;
+  town: string;
   postcode: string;
+  prevHouseNameNumber: string;
+  prevStreet: string;
+  prevTown: string;
+  prevPostcode: string;
+  prevYears: number;
+  prevMonths: number;
   
   // Driving License
   licenceType: string;
@@ -69,7 +78,16 @@ export default function FinanceCheck() {
     timeAtPropertyYears: 0,
     timeAtPropertyMonths: 0,
     address: "",
+    houseNameNumber: "",
+    street: "",
+    town: "",
     postcode: "",
+    prevHouseNameNumber: "",
+    prevStreet: "",
+    prevTown: "",
+    prevPostcode: "",
+    prevYears: 0,
+    prevMonths: 0,
     licenceType: "",
     maritalStatus: "",
     employmentStatus: "",
@@ -105,14 +123,20 @@ export default function FinanceCheck() {
       setAddresses(result.data);
       toast.success(`Found ${result.data.length} addresses`);
     } else {
-      toast.error("No addresses found for this postcode");
+      setFormData((f) => ({ ...f, postcode: f.postcode || postcodeSearch.toUpperCase() }));
+      toast.info("Please type your address below");
     }
   };
   
   const handleAddressSelect = (address: any) => {
+    const line1: string = address.line1 || "";
+    const m = line1.match(/^(\d+[A-Za-z]?)\s+(.*)$/);
     setFormData({
       ...formData,
       address: address.fullAddress,
+      houseNameNumber: m ? m[1] : line1,
+      street: m ? m[2] : (address.line2 || ""),
+      town: address.town || "",
       postcode: address.postcode,
     });
     setAddresses([]);
@@ -125,8 +149,16 @@ export default function FinanceCheck() {
   const nextStep = () => {
     // Validate current step
     if (step === 1) {
-      if (!formData.title || !formData.firstName || !formData.lastName || !formData.dateOfBirth || !formData.email || !formData.mobileNumber || !formData.address || !formData.postcode) {
+      if (!formData.title || !formData.firstName || !formData.lastName || !formData.dateOfBirth || !formData.email || !formData.mobileNumber || !formData.houseNameNumber || !formData.street || !formData.town || !formData.postcode) {
         toast.error("Please fill in all required fields");
+        return;
+      }
+      if (!/^\d{2}\/\d{2}\/\d{4}$/.test(formData.dateOfBirth.trim())) {
+        toast.error("Please enter your date of birth as DD/MM/YYYY");
+        return;
+      }
+      if (formData.timeAtPropertyYears < 3 && (!formData.prevHouseNameNumber || !formData.prevStreet || !formData.prevTown || !formData.prevPostcode)) {
+        toast.error("Please add your previous address (you've lived here under 3 years)");
         return;
       }
     } else if (step === 2) {
@@ -150,7 +182,15 @@ export default function FinanceCheck() {
   
   const handleSubmit = async () => {
     try {
-      const result = await submitCreditCheck.mutateAsync(formData);
+      const { prevHouseNameNumber, prevStreet, prevTown, prevPostcode, prevYears, prevMonths, ...rest } = formData;
+      const result = await submitCreditCheck.mutateAsync({
+        ...rest,
+        dateOfBirth: formData.dateOfBirth.trim(),
+        address: [formData.houseNameNumber, formData.street, formData.town, formData.postcode].filter(Boolean).join(", "),
+        previousAddress: formData.timeAtPropertyYears < 3 && prevHouseNameNumber
+          ? { houseNameNumber: prevHouseNameNumber, street: prevStreet, town: prevTown, postcode: prevPostcode, years: prevYears, months: prevMonths }
+          : undefined,
+      });
       setCreditResult(result);
       setStep(5);
       
@@ -328,24 +368,25 @@ export default function FinanceCheck() {
               )}
               
               <div className="space-y-4">
-                <div>
-                  <Label htmlFor="address">Full Address *</Label>
-                  <Input
-                    id="address"
-                    value={formData.address}
-                    onChange={(e) => updateField("address", e.target.value)}
-                  />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="houseNameNumber">House name or number *</Label>
+                    <Input id="houseNameNumber" value={formData.houseNameNumber} onChange={(e) => updateField("houseNameNumber", e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="street">Street *</Label>
+                    <Input id="street" value={formData.street} onChange={(e) => updateField("street", e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="town">Town or city *</Label>
+                    <Input id="town" value={formData.town} onChange={(e) => updateField("town", e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="postcode">Postcode *</Label>
+                    <Input id="postcode" value={formData.postcode} onChange={(e) => updateField("postcode", e.target.value.toUpperCase())} />
+                  </div>
                 </div>
-                
-                <div>
-                  <Label htmlFor="postcode">Postcode *</Label>
-                  <Input
-                    id="postcode"
-                    value={formData.postcode}
-                    onChange={(e) => updateField("postcode", e.target.value)}
-                  />
-                </div>
-                
+
                 <div>
                   <Label htmlFor="accommodationType">Accommodation Type *</Label>
                   <Select value={formData.accommodationType} onValueChange={(v) => updateField("accommodationType", v)}>
@@ -381,6 +422,20 @@ export default function FinanceCheck() {
                     />
                   </div>
                 </div>
+
+                {formData.timeAtPropertyYears < 3 && (
+                  <div className="space-y-4 rounded-xl bg-[#f9f9f9] p-4">
+                    <p className="font-semibold">Previous address <span className="font-normal text-muted-foreground">(you've lived here under 3 years)</span></p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <div><Label htmlFor="prevHouse">House name or number *</Label><Input id="prevHouse" value={formData.prevHouseNameNumber} onChange={(e) => updateField("prevHouseNameNumber", e.target.value)} /></div>
+                      <div><Label htmlFor="prevStreet">Street *</Label><Input id="prevStreet" value={formData.prevStreet} onChange={(e) => updateField("prevStreet", e.target.value)} /></div>
+                      <div><Label htmlFor="prevTown">Town or city *</Label><Input id="prevTown" value={formData.prevTown} onChange={(e) => updateField("prevTown", e.target.value)} /></div>
+                      <div><Label htmlFor="prevPostcode">Postcode *</Label><Input id="prevPostcode" value={formData.prevPostcode} onChange={(e) => updateField("prevPostcode", e.target.value.toUpperCase())} /></div>
+                      <div><Label htmlFor="prevYears">Years there</Label><Input id="prevYears" type="number" value={formData.prevYears} onChange={(e) => updateField("prevYears", parseInt(e.target.value) || 0)} /></div>
+                      <div><Label htmlFor="prevMonths">Months there</Label><Input id="prevMonths" type="number" value={formData.prevMonths} onChange={(e) => updateField("prevMonths", parseInt(e.target.value) || 0)} /></div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
             
@@ -605,9 +660,10 @@ export default function FinanceCheck() {
                   <h2 className="text-3xl font-bold text-center">Credit Check Complete!</h2>
                   
                   {/* Credit Score Gauge */}
-                  {creditResult.creditScore && (
-                    <div className="w-full max-w-2xl">
-                      <CreditScoreGauge score={creditResult.creditScore} />
+                  {creditResult.creditScore != null && (
+                    <div className="w-full max-w-md">
+                      <AppCreditDial value={creditResult.creditScore} band={creditResult.band} />
+                      <p className="mt-4 text-center text-[#30302e]">{creditResult.message}</p>
                     </div>
                   )}
                   {creditResult.preApproved && (
@@ -618,6 +674,10 @@ export default function FinanceCheck() {
                       )}
                     </div>
                   )}
+                  <div className="flex flex-wrap justify-center gap-3">
+                    <Button onClick={() => setLocation("/browse")} className="bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white">Find a car</Button>
+                    {creditResult.applicationUrl && <Button variant="outline" asChild><a href={creditResult.applicationUrl} target="_blank" rel="noopener noreferrer">Continue with Evolution Funding</a></Button>}
+                  </div>
                   {creditResult.applicationReference && (
                     <p className="text-sm text-muted-foreground mt-4">
                       Reference: {creditResult.applicationReference}
