@@ -447,7 +447,9 @@ export interface Decision { applicationId: number; decision: string; light: Ligh
 export function lightFor(text: string): { light: Light; label: string } {
   const t = text.toLowerCase();
   if (/declin|reject|cancel|withdraw|not taken|ntu|unsuccess|lost|expired/.test(t)) return { light: "red", label: "Not approved" };
-  if (/pre-?approv/.test(t)) return { light: "green", label: "Pre-approved" };
+  // "Proposal with Evolution" is the stage Evolution emails as "pre-approved" (conditional, valid 30 days),
+  // seen on application 18891326. A later decline still turns it red above.
+  if (/pre-?approv|proposal with evolution/.test(t)) return { light: "green", label: "Pre-approved" };
   if (/approv|accept|paid|payout|pay out|complete|signed|funded/.test(t)) return { light: "green", label: "Approved" };
   return { light: "amber", label: "In progress" };
 }
