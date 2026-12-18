@@ -8,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, CheckCircle, XCircle, ArrowLeft, ArrowRight, CloudOff, SearchX } from "lucide-react";
+import { MonthlyPrice } from "@/components/eveevo/MonthlyPrice";
 import { AppCreditDial } from "@/components/eveevo/AppCreditDial";
 import { toast } from "sonner";
 
@@ -65,6 +66,9 @@ export default function FinanceCheck() {
   const [, setLocation] = useLocation();
   const searchParams = new URLSearchParams(useSearch());
   const carId = searchParams.get("carId");
+  const carIdNum = carId ? parseInt(carId) : 0;
+  const { data: car } = trpc.cars.getById.useQuery({ id: carIdNum }, { enabled: carIdNum > 0 });
+  const utils = trpc.useUtils();
   
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<FinanceFormData>({
@@ -195,6 +199,8 @@ export default function FinanceCheck() {
       setStep(5);
       
       if (result.success) {
+        // Monthly prices were cached at the typical rate: get them again at this applicant's own APR.
+        utils.finance.monthlyQuote.invalidate();
         toast.success("Credit check completed successfully!");
       } else if (result.failure === "unavailable") {
         toast.error("Finance check temporarily unavailable. Please try again shortly.");
@@ -672,6 +678,14 @@ export default function FinanceCheck() {
                     <div className="w-full max-w-md">
                       <AppCreditDial value={creditResult.creditScore} band={creditResult.band} />
                       <p className="mt-4 text-center text-[#30302e]">{creditResult.message}</p>
+                    </div>
+                  )}
+                  {car && Number(car.price) >= 1000 && (
+                    <div className="w-full max-w-xl text-left">
+                      <h3 className="mb-3 text-2xl font-semibold text-[#12130e]">
+                        Your monthly price for the {[car.year, car.make, car.model].filter(Boolean).join(" ")}
+                      </h3>
+                      <MonthlyPrice carId={car.id} price={Number(car.price)} />
                     </div>
                   )}
                   {creditResult.preApproved && (

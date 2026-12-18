@@ -15,6 +15,7 @@ import { trpc } from "@/lib/trpc";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { AskRebecca } from "@/components/eveevo/AskRebecca";
+import { MonthlyPrice, FinanceButtons } from "@/components/eveevo/MonthlyPrice";
 import { FinanceBanner, Reveal, SmartRail, RepresentativeExample, AppStoreBadge } from "@/components/eveevo/AppUI";
 import {
   useAppCar, useEvReference, cleanHeadline, parseReview, SpecTiles, RealRangeBars, FuelCostBars,
@@ -195,11 +196,18 @@ export default function CarDetail() {
                     {price && <span className="text-3xl font-semibold text-[#5c927a] lg:hidden">{price}</span>}
                   </div>
                   {headline && <p className="mt-3 text-xl font-medium text-[#12130e]">{headline}</p>}
+                  {Number(car.price) >= 1000 && <FinanceButtons carId={car.id} className="mt-4 lg:hidden" />}
                 </Reveal>
 
                 {review && <Reveal><RebeccaViewCard review={review} onOpen={() => setShowReview(true)} /></Reveal>}
 
                 <Reveal><FinanceBanner carId={car.id} /></Reveal>
+
+                {Number(car.price) >= 1000 && (
+                  <Section id="vehicle-finance" title="Finance Calculator" action={<span className="hidden text-sm text-[#b4b4b4] sm:inline">HP and PCP from Evolution Funding</span>}>
+                    <MonthlyPrice carId={car.id} price={Number(car.price)} />
+                  </Section>
+                )}
 
                 <SpecTiles app={app} ev={ev} car={car} />
 
@@ -278,6 +286,7 @@ export default function CarDetail() {
                 <div className="rounded-3xl bg-white p-6 shadow-[0_24px_60px_-30px_rgba(18,19,14,.45)] ring-1 ring-black/5">
                   <p className="text-sm text-[#6b6b68]">{[car.year, car.mileage != null ? `${Number(car.mileage).toLocaleString()} miles` : null, car.fuelType].filter(Boolean).join(" · ")}</p>
                   <p className="mt-1 text-4xl font-semibold text-[#5c927a]">{price}</p>
+                  {Number(car.price) >= 1000 && <FinanceButtons carId={car.id} className="mt-4" />}
                   <div className="mt-5">
                     <ActionBar sticky={false} phone={phone} whatsapp={whatsapp} viewingHref={viewingHref} rebeccaHref={rebeccaHref} onRebecca={car.firebaseId ? () => setChatOpen(true) : undefined} paid={paid} />
                   </div>
