@@ -1,10 +1,10 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Link } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { Check, Phone, ShieldCheck, MousePointerClick, Radar } from "lucide-react";
+import { Check, Phone, ShieldCheck, MousePointerClick, Radar, ArrowRight, ArrowDown } from "lucide-react";
 import { TrafficLight } from "@/components/eveevo/FinanceLight";
 import { AffordCard } from "@/components/eveevo/Afford";
 import { CheckSummary, ContactCard, openNow, gbp, MCC_PHONE, MCC_TEL } from "@/components/eveevo/FinanceBits";
@@ -15,11 +15,11 @@ import { CheckSummary, ContactCard, openNow, gbp, MCC_PHONE, MCC_TEL } from "@/c
  * Step 5 is a phone call today; when Evolution switch on online signing it becomes a button here.
  */
 const STEPS = [
-  { title: "Get your budget", short: "Budget" },
-  { title: "Your rate and what you can borrow", short: "Your rate" },
-  { title: "Shop cars in your budget", short: "Shop" },
-  { title: "Apply in one tap", short: "Apply" },
-  { title: "Finish your application", short: "Finish" },
+  { title: "Get your budget", short: "Get your budget" },
+  { title: "Your rate and what you can borrow", short: "Your rate & what you can borrow" },
+  { title: "Shop cars in your budget", short: "Shop cars you can afford" },
+  { title: "Apply in one tap", short: "Apply in one tap" },
+  { title: "Finish your application", short: "Finish your application" },
 ] as const;
 
 const btn = "inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition hover:opacity-95";
@@ -29,7 +29,9 @@ const light = `${btn} bg-[#9bcb90] text-[#12130e]`;
 export default function Finance() {
   const { isAuthenticated } = useAuth();
   const { data: check, isLoading: checkLoading } = trpc.finance.myFinanceCheck.useQuery(undefined, { staleTime: 60_000, retry: 0 });
-  const { data: mine } = trpc.finance.myApplications.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60_000, retry: 0 });
+  const { data: mine, isLoading: appsLoading } = trpc.finance.myApplications.useQuery(undefined, { enabled: isAuthenticated, staleTime: 60_000, retry: 0 });
+  /** Wait for both before saying which step they're on. */
+  const loading = checkLoading || (isAuthenticated && appsLoading);
   const apps = mine?.applications ?? [];
   const pre = apps.find(a => a.light === "green" && a.stage >= 2);
   const waiting = apps.find(a => a.light === "amber");
@@ -59,24 +61,50 @@ export default function Finance() {
               Your finance is arranged by My Car Credit, part of Evolution Funding.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              {!checkLoading && heroAction}
+              {!loading && heroAction}
               {current === 1 && !isAuthenticated && (
                 <Link href="/sign-in" className="text-sm text-white/75 underline-offset-4 hover:underline">Done it already? Sign in</Link>
               )}
             </div>
-            <ol className="mt-8 flex flex-wrap gap-2" aria-label="Your finance steps">
-              {STEPS.map((s, i) => {
-                const n = i + 1;
-                const state = done(n) ? "done" : n === current ? "now" : "next";
-                return (
-                  <li key={s.short} aria-current={state === "now" ? "step" : undefined}
-                    className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm ${state === "now" ? "bg-[#9bcb90] font-semibold text-[#12130e]" : state === "done" ? "bg-white/15 text-white" : "bg-white/5 text-white/50"}`}>
-                    <span className="grid h-5 w-5 place-items-center rounded-full bg-black/20 text-xs">{state === "done" ? <Check className="h-3 w-3" /> : n}</span>
-                    {s.short}
-                  </li>
-                );
-              })}
-            </ol>
+            <div className="mt-10">
+              <p className="text-sm font-semibold uppercase tracking-wide text-[#c3e6b9]">Your finance in 5 steps</p>
+              <p className="mt-1 text-white/75">
+                {loading ? "\u00a0" : <>You're on <span className="font-semibold text-white">step {current} of 5: {STEPS[current - 1].title.toLowerCase()}</span>.</>}
+              </p>
+              <ol className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-stretch sm:gap-0" aria-label="Your finance in 5 steps">
+                {STEPS.map((s, i) => {
+                  const n = i + 1;
+                  const state = loading ? "next" : done(n) ? "done" : n === current ? "now" : "next";
+                  return (
+                    <Fragment key={s.short}>
+                      {i > 0 && (
+                        <li aria-hidden className={`flex items-center justify-center sm:px-1.5 ${done(n - 1) ? "text-[#9bcb90]" : "text-white/35"}`}>
+                          <ArrowDown className="h-4 w-4 sm:hidden" />
+                          <ArrowRight className="hidden h-5 w-5 sm:block" />
+                        </li>
+                      )}
+                      <li aria-current={state === "now" ? "step" : undefined} className="sm:flex-1">
+                        <a href={`#step-${n}`}
+                          className={`flex h-full items-center gap-3 rounded-xl px-3 py-2.5 transition sm:flex-col sm:items-start sm:gap-2 sm:p-3 ${state === "now" ? "bg-[#9bcb90] text-[#12130e] shadow-lg ring-2 ring-[#c3e6b9]" : state === "done" ? "bg-white/15 text-white hover:bg-white/20" : "bg-white/5 text-white/55 hover:bg-white/10"}`}>
+                          <span className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full text-base font-bold ${state === "now" ? "bg-[#12130e] text-[#9bcb90]" : state === "done" ? "bg-[#5c927a] text-white" : "bg-white/10"}`}>
+                            {n}
+                            {state === "done" && (
+                              <span className="absolute -bottom-1 -right-1 grid h-4 w-4 place-items-center rounded-full bg-[#9bcb90] text-[#12130e]"><Check className="h-3 w-3" strokeWidth={3} /></span>
+                            )}
+                          </span>
+                          <span className="min-w-0">
+                            <span className={`block text-[11px] font-semibold uppercase tracking-wide ${state === "now" ? "text-[#12130e]/70" : "opacity-70"}`}>
+                              Step {n}{state === "done" ? " · done" : state === "now" ? " · you're here" : ""}
+                            </span>
+                            <span className="block text-sm font-semibold leading-snug">{s.short}</span>
+                          </span>
+                        </a>
+                      </li>
+                    </Fragment>
+                  );
+                })}
+              </ol>
+            </div>
           </div>
         </section>
 
@@ -186,13 +214,13 @@ function Promise({ icon, title, text }: { icon: ReactNode; title: string; text: 
 function Step({ n, current, done, title, children }: { n: number; current: number; done: boolean; title: string; children: ReactNode }) {
   const now = n === current;
   return (
-    <section aria-current={now ? "step" : undefined}
-      className={`rounded-2xl border bg-white p-5 sm:p-6 ${now ? "border-[#5c927a] shadow-md ring-1 ring-[#9bcb90]/60" : ""}`}>
+    <section id={`step-${n}`} aria-current={now ? "step" : undefined}
+      className={`scroll-mt-24 rounded-2xl border bg-white p-5 sm:p-6 ${now ? "border-[#5c927a] shadow-md ring-1 ring-[#9bcb90]/60" : ""}`}>
       <div className="mb-3 flex items-center gap-3">
         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${done ? "bg-[#5c927a] text-white" : now ? "bg-[#9bcb90] text-[#12130e]" : "bg-muted text-muted-foreground"}`}>
           {done ? <Check className="h-4 w-4" /> : n}
         </span>
-        <h2 className={`text-lg font-semibold ${!done && !now ? "text-muted-foreground" : ""}`}>{title}</h2>
+        <h2 className={`text-lg font-semibold ${!done && !now ? "text-muted-foreground" : ""}`}><span className="text-muted-foreground">Step {n}:</span> {title}</h2>
         {now && <span className="ml-auto rounded-full bg-[#9bcb90]/25 px-2.5 py-0.5 text-xs font-semibold text-[#2f6b4f]">You're here</span>}
       </div>
       {children}
