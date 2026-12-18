@@ -2,7 +2,26 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { lookupAddressByPostcode } from "./_core/addressLookup";
-import { submitFinanceCheck } from "./_core/evolutionFunding";
+import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR } from "./_core/evolutionFunding";
+import { TRPCError } from "@trpc/server";
+
+/** The user's latest free Finance Check that came back with a result: saved on their account. */
+async function latestCheck(userId: number) {
+  const apps = await db.getUserFinanceApplications(userId);
+  return apps.find(a => {
+    const r = a.responseData as any;
+    return r?.success === true && r?.applicationReference && !r?.proposal && a.applicantData;
+  }) ?? null;
+}
+
+/** "12 High St, Leeds, LS1 1AA" → parts, for checks saved before the parts were kept. */
+function addressParts(ad: Record<string, any>) {
+  if (ad.street || ad.houseNameNumber) return { no: String(ad.houseNameNumber ?? ""), street: String(ad.street ?? ""), town: String(ad.town ?? "") };
+  const bits = String(ad.address ?? "").split(",").map(s => s.trim()).filter(Boolean).filter(b => b.replace(/\s/g, "").toUpperCase() !== String(ad.postcode ?? "").replace(/\s/g, "").toUpperCase());
+  const first = bits[0] ?? "";
+  const m = first.match(/^(\d+[a-z]?)\s+(.*)$/i);
+  return { no: m ? m[1] : first, street: m ? m[2] : bits[1] ?? "", town: bits[bits.length - 1] ?? "" };
+}
 
 export const financeRouter = router({
   // Address lookup by postcode
@@ -12,6 +31,178 @@ export const financeRouter = router({
     }))
     .query(async ({ input }) => {
       return await lookupAddressByPostcode(input.postcode);
+    }),
+
+  // Monthly PCP and HP prices for a car, from Evolution Funding, at the user's own APR when they've done a check
+  monthlyQuote: publicProcedure
+    .input(z.object({
+      carId: z.number().int().positive(),
+      deposit: z.number().min(0).optional(),
+      term: z.union([z.literal(24), z.literal(36), z.literal(42), z.literal(48), z.literal(60)]).default(48),
+      annualMiles: z.number().int().min(3000).max(30000).default(10000),
+      /** Which agreement to price; both by default. */
+      product: z.enum(["pcp", "hp", "both"]).default("both"),
+      /** An APR picked from "My credit score is" on the calculator; otherwise the user's own, else typical. */
+      apr: z.number().min(1).max(40).optional(),
+    }))
+    .query(async ({ ctx, input }) => {
+      const car = await db.getCarById(input.carId);
+      const price = Number(car?.price);
+      if (!car || !Number.isFinite(price) || price < 1000) return { ok: false as const, reason: "noprice" as const };
+
+      // The user's own rate from their latest finance check (the app keeps csbp_apr the same way).
+      let yourApr: number | null = null;
+      if (ctx.user) {
+        const apps = await db.getUserFinanceApplications(ctx.user.id);
+        const latest = apps.find(a => Number((a.responseData as any)?.apr) > 0);
+        if (latest) yourApr = Number((latest.responseData as any).apr);
+      }
+      const apr = input.apr ?? yourApr ?? TYPICAL_APR;
+      const aprIsYours = input.apr == null && yourApr != null;
+
+      // Deposit between 10% and 90% of the price, as the app allows; default as the app: half, at most £7,000.
+      const deposit = Math.round(Math.min(price * 0.9, Math.max(price * 0.1, input.deposit ?? Math.min(price / 2, 7000))));
+      const { pcp, hp } = await getMonthlyQuotes({
+        price, deposit, term: input.term, annualMiles: input.annualMiles,
+        mileage: Number(car.mileage) || 0, year: car.year, vrm: car.registrationNumber, apr,
+        only: input.product === "both" ? undefined : input.product,
+      });
+      if (!pcp && !hp) return { ok: false as const, reason: "unavailable" as const };
+      return { ok: true as const, price, deposit, term: input.term, annualMiles: input.annualMiles, apr, aprIsYours, yourApr, pcp, hp };
+    }),
+
+  // The signed-in user's saved free Finance Check (null if none), for car pages and one-tap applications
+  myFinanceCheck: publicProcedure.query(async ({ ctx }) => {
+    if (!ctx.user) return null;
+    const row = await latestCheck(ctx.user.id);
+    if (!row) return null;
+    const r = row.responseData as any;
+    const a = row.applicantData as any;
+    const apps = await db.getUserFinanceApplications(ctx.user.id);
+    return {
+      checkedAt: row.createdAt,
+      creditScore: r.creditScore ?? null,
+      band: r.band ?? null,
+      apr: Number(r.apr) > 0 ? Number(r.apr) : null,
+      name: [a.title, a.firstName, a.lastName].filter(Boolean).join(" "),
+      email: a.email ?? "",
+      mobile: a.mobileNumber ?? "",
+      address: a.address ?? "",
+      postcode: a.postcode ?? "",
+      employment: [a.employmentStatus, a.employerName].filter(Boolean).join(", "),
+      income: Number(a.annualGrossIncome) || null,
+      // Applications already sent to Evolution, by car
+      applied: apps
+        .filter(x => (x.responseData as any)?.proposal?.applicationId)
+        .map(x => ({ carId: x.carId, applicationId: (x.responseData as any).proposal.applicationId as number, at: x.createdAt })),
+    };
+  }),
+
+  // Full application to Evolution Funding for one car, using the saved free check: nothing to fill in again
+  applyForCar: protectedProcedure
+    .input(z.object({
+      carId: z.number().int().positive(),
+      product: z.enum(["pcp", "hp"]),
+      deposit: z.number().min(0),
+      term: z.union([z.literal(24), z.literal(36), z.literal(42), z.literal(48), z.literal(60)]),
+      annualMiles: z.number().int().min(3000).max(30000),
+      confirmDetails: z.literal(true),
+      marketingEmail: z.boolean().default(false),
+      marketingSms: z.boolean().default(false),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const check = await latestCheck(ctx.user.id);
+      if (!check) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please do the Free Finance Check first." });
+      const apps = await db.getUserFinanceApplications(ctx.user.id);
+      const already = apps.find(x => x.carId === input.carId && (x.responseData as any)?.proposal?.applicationId);
+      if (already) return { ok: true as const, applicationId: (already.responseData as any).proposal.applicationId as number, alreadySent: true };
+
+      const car = await db.getCarById(input.carId);
+      const price = Number(car?.price);
+      if (!car || !(price >= 1000)) throw new TRPCError({ code: "NOT_FOUND", message: "This car isn't available for finance." });
+
+      const r = check.responseData as any;
+      const a = check.applicantData as any;
+      const apr = Number(r.apr) > 0 ? Number(r.apr) : TYPICAL_APR;
+      const deposit = Math.round(Math.min(price * 0.9, Math.max(price * 0.1, input.deposit)));
+      // Price it again now, so the application carries Evolution's own figures.
+      const q = await getMonthlyQuotes({
+        price, deposit, term: input.term, annualMiles: input.annualMiles,
+        mileage: Number(car.mileage) || 0, year: car.year, vrm: car.registrationNumber, apr, only: input.product,
+      });
+      const quote = q[input.product];
+      if (!quote) return { ok: false as const, message: `${input.product === "pcp" ? "PCP" : "Hire purchase"} isn't available for this car with these settings. Try a different deposit or term.` };
+
+      const addr = addressParts(a);
+      const proposal = {
+        QuoteID: Number(r.applicationReference),
+        ...(car.dealerId ? { DealerId: car.dealerId } : {}),
+        Asset: {
+          AnnualMileage: input.annualMiles,
+          CurrentMileage: Number(car.mileage) || 0,
+          IsNew: (Number(car.mileage) || 0) < 100,
+          Make: car.make ?? "",
+          Model: car.model ?? "",
+          NetPrice: price,
+          RegistrationDate: car.year ? `${car.year}-01-01` : "",
+          VehicleType: 1,
+          VRM: car.registrationNumber ?? "",
+        },
+        MainApplicant: {
+          Title: a.title ?? "",
+          Forename: a.firstName ?? "",
+          Surname: a.lastName ?? "",
+          // The form takes DD/MM/YYYY; the proposal wants YYYY-MM-DD, as the app sends it.
+          DOB: /^\d{2}\/\d{2}\/\d{4}$/.test(String(a.dateOfBirth ?? "")) ? String(a.dateOfBirth).split("/").reverse().join("-") : String(a.dateOfBirth ?? ""),
+          EmailAddress: a.email ?? "",
+          MobileNumber: a.mobileNumber ?? "",
+          EmploymentStatus: String(employmentStatusNumber(String(a.employmentStatus ?? ""))),
+          GrossAnnualIncome: Number(a.annualGrossIncome) || 0,
+          Otherlicense: a.licenceType ?? "",
+          AddressHistory: [{
+            BuildingNumber: addr.no, StreetName: addr.street, Town: addr.town, County: addr.town,
+            Postcode: a.postcode ?? "", Years: Number(a.timeAtPropertyYears) || 0, Months: Number(a.timeAtPropertyMonths) || 0,
+          }],
+          EmploymentHistory: [{
+            EmployerName: a.employerName ?? "", JobTitle: a.areaOfEmployment ?? "",
+            Years: Number(a.timeAtEmployerYears) || 0, Months: Number(a.timeAtEmployerMonths) || 0,
+          }],
+          ResidentialStatus: a.accommodationType ?? "",
+          UKlicense: /uk/i.test(String(a.licenceType ?? "")),
+        },
+        Finance: {
+          APR: quote.apr,
+          CashDeposit: deposit,
+          NoFees: false,
+          PartExchange: "0.0",
+          Term: input.term,
+          Type: input.product === "pcp" ? "1" : "2",
+          TypeID: 101,
+          Settlement: "0.0",
+        },
+        MarketingEmail: input.marketingEmail,
+        MarketingSMS: input.marketingSms,
+      };
+
+      const sent = await submitProposal(proposal);
+      if (!sent.ok) return { ok: false as const, message: sent.message ?? "We couldn't send your application. Please try again shortly." };
+
+      await db.createFinanceApplication({
+        userId: ctx.user.id,
+        carId: input.carId,
+        loanAmount: quote.borrowed,
+        depositAmount: deposit,
+        term: input.term,
+        creditScore: r.creditScore,
+        applicantData: a,
+        externalApplicationId: String(sent.applicationId),
+        responseData: {
+          success: true,
+          proposal: { applicationId: sent.applicationId, status: sent.status, product: input.product, monthly: quote.monthly, apr: quote.apr, quoteId: r.applicationReference },
+        },
+        status: "submitted",
+      });
+      return { ok: true as const, applicationId: sent.applicationId!, alreadySent: false };
     }),
 
   // Submit finance credit check
@@ -119,6 +310,9 @@ export const financeRouter = router({
           timeAtPropertyYears: input.timeAtPropertyYears,
           timeAtPropertyMonths: input.timeAtPropertyMonths,
           address: input.address,
+          houseNameNumber: input.houseNameNumber,
+          street: input.street,
+          town: input.town,
           postcode: input.postcode,
           licenceType: input.licenceType,
           maritalStatus: input.maritalStatus,

@@ -51,6 +51,8 @@ interface FinanceCheckResponse {
   /** Evolution Funding's outcome code: 1 best … 5, 0 needs more details, -1 no match. */
   outcome?: number;
   band?: string;
+  /** The APR Evolution expects this applicant to get (csbp_apr): used for their monthly PCP/HP prices. */
+  apr?: number;
   preApproved?: boolean;
   preApprovedAmount?: number;
   maxLoanAmount?: number;
@@ -118,6 +120,7 @@ export async function submitFinanceCheck(
       return { success: false, failure: "details", message: "We couldn't use some of the details you entered. Please check them, especially your date of birth and address, and try again." };
     }
     let outcome = Number(first.data.outcome ?? -1);
+    let apr = toApr(first.data.csbp_apr);
     if (outcome === 0 && first.data.quote_id != null) {
       const extra = await post("mccs_additional", {
         quote_id: String(first.data.quote_id),
@@ -131,6 +134,7 @@ export async function submitFinanceCheck(
         return unavailable();
       }
       outcome = Number(extra.data?.outcome ?? outcome);
+      apr = toApr(extra.data?.csbp_apr) ?? apr;
     }
     if (outcome < 0) {
       return { success: false, failure: "nomatch", outcome, message: "The credit agency couldn't find a match for these details. Please check your name, date of birth and address are exactly as on your bank records, and try again." };
@@ -142,6 +146,7 @@ export async function submitFinanceCheck(
       outcome,
       creditScore: dial,
       band: bandFromDial(dial),
+      apr,
       preApproved,
       validUntil: preApproved ? new Date(Date.now() + 30 * 864e5).toISOString().split("T")[0] : undefined,
       message: messageFromDial(dial),
@@ -259,5 +264,146 @@ export async function getFinanceQuote(params: {
   } catch (error) {
     console.error("Evolution Funding quote error:", error);
     throw error;
+  }
+}
+
+function toApr(v: unknown): number | undefined {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 && n < 60 ? Math.round(n * 10) / 10 : undefined;
+}
+
+/** The app's fallback when there's no credit check yet (finance_calculator_screen.dart). */
+export const TYPICAL_APR = 10.9;
+
+export interface MonthlyQuote {
+  product: string;
+  monthly: number;
+  first: number;
+  /** PCP: the optional final (balloon) payment. HP: last payment incl. the option-to-purchase fee. */
+  final: number;
+  borrowed: number;
+  charges: number;
+  total: number;
+  apr: number;
+}
+
+const vrmCache = new Map<string, { capCode?: string; regDate?: string; at: number }>();
+
+async function evoPost(path: string, body: Record<string, unknown>): Promise<any> {
+  const baseUrl = (ENV.EVOLUTION_FUNDING_API_URL || "https://www.evolutionfunding.com/api/v3").replace(/\/$/, "");
+  if (!ENV.EVOLUTION_FUNDING_API_ID || !ENV.EVOLUTION_FUNDING_API_PASSWORD) throw new Error("Evolution Funding login not set");
+  const res = await fetch(`${baseUrl}/${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", id: ENV.EVOLUTION_FUNDING_API_ID, password: ENV.EVOLUTION_FUNDING_API_PASSWORD },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000),
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json) throw new Error(`Evolution ${path} failed (${res.status})`);
+  return json;
+}
+
+/** CAP code and first registration date for a number plate (Evolution's vrm_lookup), cached for a day. */
+async function lookupVrm(vrm: string) {
+  const key = vrm.replace(/\s+/g, "").toUpperCase();
+  const hit = vrmCache.get(key);
+  if (hit && Date.now() - hit.at < 864e5) return hit;
+  try {
+    const j = await evoPost("vrm_lookup", { vrm: key });
+    const v = { capCode: j?.data?.cap_code || undefined, regDate: j?.data?.reg_date || undefined, at: Date.now() };
+    vrmCache.set(key, v);
+    return v;
+  } catch {
+    return { at: Date.now() } as { capCode?: string; regDate?: string; at: number };
+  }
+}
+
+function toQuote(j: any, apr: number): MonthlyQuote | null {
+  const d = j?.data?.["0"];
+  const monthly = Number(d?.regular);
+  if (j?.error === true || !d || !Number.isFinite(monthly) || monthly <= 0) return null;
+  const n = (v: unknown) => Math.round(Number(v) * 100) / 100 || 0;
+  return {
+    product: String(d.product_name || ""),
+    monthly: n(d.regular),
+    first: n(d.first),
+    final: n(d.final),
+    borrowed: n(d.balance),
+    charges: n(d.charges),
+    total: n(d.total),
+    apr: n(d.apr) || apr,
+  };
+}
+
+/**
+ * Monthly PCP and HP prices for one car, as the app's finance calculator gets them
+ * (finance_calculator_screen.dart: POST /pcp product 101 and POST /hp_nf, calc_type 3 = by APR).
+ */
+export async function getMonthlyQuotes(p: {
+  price: number;
+  deposit: number;
+  term: number;
+  annualMiles: number;
+  mileage: number;
+  year?: number | null;
+  vrm?: string | null;
+  apr: number;
+  only?: "pcp" | "hp";
+}): Promise<{ pcp: MonthlyQuote | null; hp: MonthlyQuote | null }> {
+  const plate = p.vrm ? await lookupVrm(p.vrm) : undefined;
+  // Evolution wants dd/mm/yyyy; without a plate lookup, mid-year of the car's model year.
+  const iso = plate?.regDate && /^\d{4}-\d{2}-\d{2}$/.test(plate.regDate) ? plate.regDate : p.year ? `${p.year}-06-01` : "";
+  const regDate = iso ? iso.split("-").reverse().join("/") : "";
+  const body: Record<string, unknown> = {
+    cprice: String(Math.round(p.price)),
+    cash_deposit: String(Math.round(p.deposit)),
+    current_miles: Math.max(0, Math.round(p.mileage)),
+    reg_date: regDate,
+    term: String(p.term),
+    calc_type: "3",
+    calc_value: p.apr,
+    vehicle_type: "1",
+    return_invalid: "0",
+    vrm: p.vrm ? p.vrm.replace(/\s+/g, "").toUpperCase() : "",
+    annual_miles: String(p.annualMiles),
+    ...(plate?.capCode ? { cap_code: plate.capCode } : {}),
+  };
+  const [pcp, hp] = await Promise.all([
+    p.only === "hp" ? Promise.resolve(null) : evoPost("pcp", { ...body, product: 101 }).then(j => toQuote(j, p.apr)).catch(e => { console.error("Evolution PCP quote:", e?.message ?? e); return null; }),
+    p.only === "pcp" ? Promise.resolve(null) : evoPost("hp_nf", body).then(j => toQuote(j, p.apr)).catch(e => { console.error("Evolution HP quote:", e?.message ?? e); return null; }),
+  ]);
+  return { pcp, hp };
+}
+
+export interface ProposalResult {
+  ok: boolean;
+  applicationId?: number;
+  status?: number;
+  proposalToken?: string;
+  message?: string;
+}
+
+/**
+ * Full finance application for one car (POST /proposal), as the app sends it
+ * (finance_submit_application_screen.dart sendProposal). Uses the quote_id from the
+ * applicant's free check, so they don't fill anything in again.
+ */
+export async function submitProposal(proposal: Record<string, unknown>): Promise<ProposalResult> {
+  try {
+    const j = await evoPost("proposal", { proposal });
+    if (j?.error === true || !j?.data) {
+      console.error("Evolution proposal refused:", j?.code ?? "", j?.message ?? "");
+      const why = String(j?.message || "");
+      if (/authenticat|credential/i.test(why) || Number(j?.code) === 2) {
+        return { ok: false, message: "Our finance partner is temporarily unavailable. Nothing has been sent. Please try again shortly." };
+      }
+      return { ok: false, message: why ? `Evolution Funding couldn't accept the application: ${why}` : "Evolution Funding couldn't accept the application. Please check your details and try again." };
+    }
+    const id = Number(j.data.ApplicationId ?? j.data.applicationId);
+    if (!Number.isFinite(id) || id <= 0) return { ok: false, message: "Evolution Funding didn't return an application number. Please try again shortly." };
+    return { ok: true, applicationId: id, status: Number(j.data.Status ?? j.data.status) || undefined, proposalToken: j.data.ProposalToken || undefined };
+  } catch (e) {
+    console.error("Evolution proposal error:", e instanceof Error ? e.message : e);
+    return { ok: false, message: "Our finance partner is temporarily unavailable. Please try again shortly." };
   }
 }
