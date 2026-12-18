@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Link } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -15,11 +16,35 @@ const TONE: Record<Light, string> = {
   amber: "border-amber-400/50 bg-amber-400/10 text-amber-700",
   red: "border-red-500/40 bg-red-500/10 text-red-700",
 };
-const NEXT: Record<Light, string> = {
-  green: "Pre-approved for 30 days on your details and a soft search. Next: call My Car Credit (part of Evolution Funding) to complete the next stage. The lender may do a hard credit search before the money is lent.",
-  amber: "Evolution Funding is working on it. They'll email or call you, and the light here changes when they decide.",
-  red: "This one wasn't approved. You can still try another car or a bigger deposit.",
-};
+const STEPS = ["Applied", "Pre-approved", "With the lender", "Approved & lent"];
+/** What happens next, by stage (red: not approved). */
+function nextFor(light: Light, stage: number) {
+  if (light === "red") return "This one wasn't approved. You can still try another car or a bigger deposit.";
+  if (stage >= 4) return "The lender has approved your finance. My Car Credit will arrange the paperwork and the money is paid to the dealer.";
+  if (stage === 3) return "Your full application is with the lender for final approval. They may do a hard credit search before the money is lent.";
+  if (stage === 2) return "Pre-approved for 30 days on your details and a soft search. Next: call My Car Credit (part of Evolution Funding) to complete your full application for the lender.";
+  return "Evolution Funding is working on it. They'll text or call you, and this changes when they decide.";
+}
+
+/** Applied → Pre-approved → With the lender → Approved & lent. */
+function Stages({ light, stage }: { light: Light; stage: number }) {
+  return (
+    <ol className="flex items-center gap-1.5 text-[11px] sm:text-xs">
+      {STEPS.map((s, i) => {
+        const n = i + 1, done = light !== "red" && n <= stage, now = light !== "red" && n === stage;
+        return (
+          <Fragment key={s}>
+            <li className="flex shrink-0 items-center gap-1">
+              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${done ? "bg-emerald-500 text-white" : "bg-muted text-muted-foreground"} ${now ? "ring-2 ring-emerald-500/30" : ""}`}>{n}</span>
+              <span className={now ? "whitespace-nowrap font-semibold text-foreground" : "hidden sm:inline whitespace-nowrap text-muted-foreground"}>{s}</span>
+            </li>
+            {n < STEPS.length && <li aria-hidden className={`h-0.5 min-w-3 flex-1 rounded ${light !== "red" && n < stage ? "bg-emerald-500" : "bg-muted"}`} />}
+          </Fragment>
+        );
+      })}
+    </ol>
+  );
+}
 
 export default function MyFinance() {
   return (
@@ -107,11 +132,12 @@ function MyFinanceBody() {
                     <div><dt className="text-muted-foreground text-xs">Deposit</dt><dd className="font-medium">{gbp(a.deposit)}</dd></div>
                     <div><dt className="text-muted-foreground text-xs">Term{a.apr ? " · APR" : ""}</dt><dd className="font-medium">{a.term ? `${a.term} months` : "—"}{a.apr ? ` · ${a.apr}%` : ""}</dd></div>
                   </dl>
+                  <Stages light={a.light} stage={a.stage} />
                   <p className="text-sm text-muted-foreground">
                     {a.decision ? <>Evolution Funding: <span className="text-foreground">{a.decision}</span>. </> : null}
-                    {NEXT[a.light]}
+                    {nextFor(a.light, a.stage)}
                   </p>
-                  {a.light !== "red" && (
+                  {a.light !== "red" && a.stage < 4 && (
                     <a href="tel:+441246458810"
                       className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95">
                       <Phone className="h-4 w-4" /> Call My Car Credit · 01246 458810

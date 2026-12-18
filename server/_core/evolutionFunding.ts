@@ -441,17 +441,24 @@ export async function cardMonthly(p: Parameters<typeof getMonthlyQuotes>[0] & { 
 
 // ── Application status (POST /decision {ApplicationId}) ──
 export type Light = "green" | "amber" | "red";
-export interface Decision { applicationId: number; decision: string; light: Light; label: string; checkedAt: string }
+/** 1 Applied · 2 Pre-approved (details + soft search) · 3 With the lender (full application, hard search) · 4 Approved, money lent. */
+export type Stage = 1 | 2 | 3 | 4;
+export interface Decision { applicationId: number; decision: string; light: Light; label: string; stage: Stage; checkedAt: string }
 
-/** Evolution's decision text → traffic light. Anything we don't recognise stays amber (in progress). */
-export function lightFor(text: string): { light: Light; label: string } {
+/**
+ * Evolution's decision text → stage and traffic light. Pre-approval is green: approved on the
+ * buyer's details and a soft search. The lender then takes the full application (a hard search
+ * may happen) and lends the money. Anything we don't recognise stays amber at "Applied".
+ */
+export function lightFor(text: string): { light: Light; label: string; stage: Stage } {
   const t = text.toLowerCase();
-  if (/declin|reject|cancel|withdraw|not taken|ntu|unsuccess|lost|expired/.test(t)) return { light: "red", label: "Not approved" };
-  // "Proposal with Evolution" is the stage Evolution emails as "pre-approved" (conditional, valid 30 days),
-  // seen on application 18891326. A later decline still turns it red above.
-  if (/pre-?approv|proposal with evolution/.test(t)) return { light: "green", label: "Pre-approved" };
-  if (/approv|accept|paid|payout|pay out|complete|signed|funded/.test(t)) return { light: "green", label: "Approved" };
-  return { light: "amber", label: "In progress" };
+  if (/declin|reject|cancel|withdraw|not taken|ntu|unsuccess|lost|expired/.test(t)) return { light: "red", label: "Not approved", stage: 1 };
+  if (/paid|payout|pay out|funded|complete|money (sent|lent)/.test(t)) return { light: "green", label: "Money lent", stage: 4 };
+  if (/(?<!pre-?)approv|accept|signed/.test(t) && !/pre-?approv/.test(t)) return { light: "green", label: "Approved by the lender", stage: 4 };
+  if (/lender|underwrit|referr|submitted|proposed to|hard search|credit search|documents|awaiting/.test(t)) return { light: "green", label: "With the lender", stage: 3 };
+  // "Proposal with Evolution": the stage Evolution emails as "pre-approved" (seen on application 18891326).
+  if (/pre-?approv|proposal with evolution/.test(t)) return { light: "green", label: "Pre-approved", stage: 2 };
+  return { light: "amber", label: "In progress", stage: 1 };
 }
 
 const decisionCache = new Map<number, Decision>();
