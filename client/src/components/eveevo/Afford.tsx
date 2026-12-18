@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Wallet } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { LinkApp } from "./LinkApp";
 
 const TERMS = [24, 36, 48, 60] as const;
 type Term = (typeof TERMS)[number];
@@ -47,7 +48,7 @@ export function AffordCard({ compact = false }: { compact?: boolean }) {
   if (isLoading) return null;
   if (!check) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-2xl bg-[rgba(155,203,144,.14)] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col items-start gap-3 rounded-2xl bg-[rgba(155,203,144,.14)] p-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <Wallet className="h-8 w-8 shrink-0 text-[#5c927a]" />
           <div>
@@ -56,6 +57,7 @@ export function AffordCard({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
         <Link href="/finance-check" className="shrink-0 rounded-full bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-5 py-2.5 text-sm font-semibold text-white">Free Finance Check</Link>
+        <div className="w-full border-t border-black/5 pt-3"><LinkApp /></div>
       </div>
     );
   }
@@ -104,6 +106,7 @@ export function AffordCard({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
       </div>
+      <div className="mt-5 border-t border-white/10 pt-4"><LinkApp dark /></div>
       <p className="mt-4 text-xs text-white/60">
         An estimate on hire purchase at your rate from the Free Finance Check. PCP usually costs less a month for the same car. Finance is subject to status.
       </p>

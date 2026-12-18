@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, CheckCircle, XCircle, ArrowLeft, ArrowRight, CloudOff, SearchX } from "lucide-react";
 import { MonthlyPrice } from "@/components/eveevo/MonthlyPrice";
 import { AffordCard } from "@/components/eveevo/Afford";
+import { LinkApp } from "@/components/eveevo/LinkApp";
 import { AppCreditDial } from "@/components/eveevo/AppCreditDial";
 import { toast } from "sonner";
 
@@ -70,6 +71,7 @@ export default function FinanceCheck() {
   const carIdNum = carId ? parseInt(carId) : 0;
   const { data: car } = trpc.cars.getById.useQuery({ id: carIdNum }, { enabled: carIdNum > 0 });
   const utils = trpc.useUtils();
+  const { data: savedCheck } = trpc.finance.myFinanceCheck.useQuery(undefined, { retry: 0, staleTime: 60_000 });
   
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState<FinanceFormData>({
@@ -246,6 +248,27 @@ export default function FinanceCheck() {
       </div>
       
       {/* Step 1: Personal Details */}
+      {step === 1 && (
+        <div className="mb-6 space-y-3">
+          {savedCheck ? (
+            <div className="rounded-2xl bg-[rgba(155,203,144,.18)] p-5">
+              <p className="font-semibold text-[#12130e]">
+                Your Finance Check is already saved{savedCheck.from === "app" ? " from the EVEEVO app" : ""}
+                {savedCheck.band ? `: credit ${savedCheck.band.toLowerCase()}` : ""}{savedCheck.apr ? `, ${savedCheck.apr.toFixed(1)}% APR` : ""}.
+              </p>
+              <p className="mt-1 text-sm text-[#30302e]">
+                There's no need to do it again: every car shows your monthly price, and you can apply with one tap.
+                Only check again if your details have changed.
+              </p>
+              <button type="button" onClick={() => setLocation(carId ? `/cars/${carId}#finance-calculator` : "/browse")} className="mt-3 rounded-full bg-[#12130e] px-5 py-2.5 text-sm font-semibold text-white">
+                {carId ? "Back to the car" : "See what I can afford"}
+              </button>
+            </div>
+          ) : (
+            <LinkApp />
+          )}
+        </div>
+      )}
       {step === 1 && (
         <Card>
           <CardHeader>
