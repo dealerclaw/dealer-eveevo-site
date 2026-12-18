@@ -2,7 +2,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { lookupAddressByPostcode } from "./_core/addressLookup";
-import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR, maxLoan, cardMonthly } from "./_core/evolutionFunding";
+import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR, maxLoan, cardMonthly, getDecision, type Light } from "./_core/evolutionFunding";
 import { TRPCError } from "@trpc/server";
 import { dialFromOutcome, bandFromDial } from "./_core/evolutionFunding";
 import { appSyncEnabled, appProfile, pushToApp, appLinkStatus, appLinkCode, appUnlink } from "./_core/appFinanceSync";
@@ -195,6 +195,45 @@ export const financeRouter = router({
         return null;
       }
     }),
+
+  // Cars applied for (here and in the linked app), with Evolution's current status: the finance dashboard
+  myApplications: protectedProcedure.query(async ({ ctx }) => {
+    const rows = (await db.getUserFinanceApplications(ctx.user.id)).filter(x => (x.responseData as any)?.proposal?.applicationId);
+    const list: {
+      applicationId: number; carId: number | null; car: string; image: string | null; product: string; monthly: number | null;
+      apr: number | null; borrowed: number | null; deposit: number | null; term: number | null; at: string; source: "web" | "app";
+    }[] = [];
+    for (const r of rows) {
+      const p = (r.responseData as any).proposal;
+      const car = r.carId ? await db.getCarById(r.carId) : null;
+      list.push({
+        applicationId: Number(p.applicationId), carId: r.carId ?? null,
+        car: car ? [car.year, car.make, car.model].filter(Boolean).join(" ") : "Car",
+        image: (car?.images as string[] | null)?.[0] ?? null,
+        product: String(p.product || ""), monthly: Number(p.monthly) || null, apr: Number(p.apr) || null,
+        borrowed: Number(r.loanAmount) || null, deposit: Number(r.depositAmount) || null, term: Number(r.term) || null,
+        at: new Date(r.createdAt).toISOString(), source: "web",
+      });
+    }
+    const profile = await appProfile(ctx.user).catch(() => null);
+    for (const a of profile?.applications ?? []) {
+      if (list.some(x => x.applicationId === a.applicationId)) continue;
+      const m = /\/cars\/(\d+)/.exec(String((a as any).carRef || ""));
+      list.push({
+        applicationId: a.applicationId, carId: m ? Number(m[1]) : null, car: a.car || "Car", image: null,
+        product: a.product || "", monthly: a.monthly, apr: null, borrowed: null, deposit: null, term: null, at: a.at, source: "app",
+      });
+    }
+    list.sort((a, b) => b.at.localeCompare(a.at));
+    const decisions = await Promise.all(list.map(a => getDecision(a.applicationId)));
+    const applications = list.map((a, i) => {
+      const d = decisions[i];
+      return { ...a, decision: d?.decision ?? null, light: (d?.light ?? "amber") as Light, label: d?.label ?? "Sent", checkedAt: d?.checkedAt ?? null };
+    });
+    const rank = { green: 2, amber: 1, red: 0 } as const;
+    const best = applications.reduce<Light | null>((b, a) => (b === null || rank[a.light] > rank[b] ? a.light : b), null);
+    return { applications, light: best };
+  }),
 
   // Full application to Evolution Funding for one car, using the saved free check: nothing to fill in again
   applyForCar: protectedProcedure
