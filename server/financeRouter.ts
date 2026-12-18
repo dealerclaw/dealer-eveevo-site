@@ -8,6 +8,16 @@ import { dialFromOutcome, bandFromDial } from "./_core/evolutionFunding";
 import { appSyncEnabled, appProfile, pushToApp, appLinkStatus, appLinkCode, appUnlink } from "./_core/appFinanceSync";
 
 /** The user's latest free Finance Check that came back with a result: saved on their account. */
+/** The buyer's own APR: from their newest record that has one (a check, or an application sent at their rate). */
+function ownApr(apps: Array<{ responseData: unknown }>): number | null {
+  for (const a of apps) {
+    const r = a.responseData as any;
+    const apr = Number(r?.apr) > 0 ? Number(r.apr) : Number(r?.proposal?.apr) > 0 ? Number(r.proposal.apr) : 0;
+    if (apr > 0) return apr;
+  }
+  return null;
+}
+
 async function latestCheck(userId: number) {
   const apps = await db.getUserFinanceApplications(userId);
   return apps.find(a => {
@@ -101,8 +111,7 @@ export const financeRouter = router({
       let yourApr: number | null = null;
       if (ctx.user) {
         const apps = await db.getUserFinanceApplications(ctx.user.id);
-        const latest = apps.find(a => Number((a.responseData as any)?.apr) > 0);
-        if (latest) yourApr = Number((latest.responseData as any).apr);
+        yourApr = ownApr(apps);
       }
       const apr = input.apr ?? yourApr ?? TYPICAL_APR;
       const aprIsYours = input.apr == null && yourApr != null;
@@ -127,7 +136,8 @@ export const financeRouter = router({
     const r = row.responseData as any;
     const a = row.applicantData as any;
     const apps = await db.getUserFinanceApplications(ctx.user.id);
-    const apr = Number(r.apr) > 0 ? Number(r.apr) : null;
+    // The check itself may not carry the rate (e.g. one brought over from the app): use the newest that does, as car pages do.
+    const apr = Number(r.apr) > 0 ? Number(r.apr) : ownApr(apps);
     const budget = budgetOf(row);
     return {
       budget,
@@ -137,7 +147,7 @@ export const financeRouter = router({
       from: (r.from as string | undefined) ?? "web",
       creditScore: r.creditScore ?? null,
       band: r.band ?? null,
-      apr: Number(r.apr) > 0 ? Number(r.apr) : null,
+      apr,
       name: [a.title, a.firstName, a.lastName].filter(Boolean).join(" "),
       email: a.email ?? "",
       mobile: a.mobileNumber ?? "",
@@ -176,7 +186,8 @@ export const financeRouter = router({
       const price = Number(car?.price);
       if (!car || !(price >= 1000)) return null;
       const row = ctx.user ? await latestCheck(ctx.user.id) : null;
-      const apr = Number((row?.responseData as any)?.apr) > 0 ? Number((row!.responseData as any).apr) : TYPICAL_APR;
+      const mine = ctx.user ? ownApr(await db.getUserFinanceApplications(ctx.user.id)) : null;
+      const apr = mine ?? TYPICAL_APR;
       const b = budgetOf(row);
       // Their budget deposit, but at least the 10% lenders ask for; their term; 10,000 miles a year.
       const deposit = Math.round(Math.min(price * 0.9, Math.max(price * 0.1, b.deposit)));
@@ -188,7 +199,7 @@ export const financeRouter = router({
         return {
           kind: m.pcp != null ? ("pcp" as const) : ("hp" as const),
           monthly, deposit, term, apr,
-          aprIsYours: Number((row?.responseData as any)?.apr) > 0,
+          aprIsYours: mine != null,
           inBudget: row && b.set ? monthly <= b.monthly : null,
         };
       } catch {
@@ -260,7 +271,7 @@ export const financeRouter = router({
 
       const r = check.responseData as any;
       const a = check.applicantData as any;
-      const apr = Number(r.apr) > 0 ? Number(r.apr) : TYPICAL_APR;
+      const apr = (Number(r.apr) > 0 ? Number(r.apr) : ownApr(await db.getUserFinanceApplications(ctx.user.id))) ?? TYPICAL_APR;
       const deposit = Math.round(Math.min(price * 0.9, Math.max(price * 0.1, input.deposit)));
       // Price it again now, so the application carries Evolution's own figures.
       const q = await getMonthlyQuotes({
