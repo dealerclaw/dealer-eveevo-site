@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, CheckCircle, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import { Loader2, CheckCircle, XCircle, ArrowLeft, ArrowRight, CloudOff, SearchX } from "lucide-react";
 import { AppCreditDial } from "@/components/eveevo/AppCreditDial";
 import { toast } from "sonner";
 
@@ -196,8 +196,10 @@ export default function FinanceCheck() {
       
       if (result.success) {
         toast.success("Credit check completed successfully!");
+      } else if (result.failure === "unavailable") {
+        toast.error("Finance check temporarily unavailable. Please try again shortly.");
       } else {
-        toast.error("Credit check failed. Please try again.");
+        toast.error("Please check your details and try again.");
       }
     } catch (error) {
       toast.error("Failed to submit credit check");
@@ -650,7 +652,13 @@ export default function FinanceCheck() {
         <Card>
           <CardHeader>
             <CardTitle>Credit Check Result</CardTitle>
-            <CardDescription>Your application has been processed</CardDescription>
+            <CardDescription>
+              {creditResult.success
+                ? "Your application has been processed"
+                : creditResult.failure === "unavailable"
+                  ? "We couldn't reach our finance partner"
+                  : "We couldn't complete your check"}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex flex-col items-center justify-center py-8 space-y-6">
@@ -683,6 +691,26 @@ export default function FinanceCheck() {
                       Reference: {creditResult.applicationReference}
                     </p>
                   )}
+                </>
+              ) : creditResult.failure === "unavailable" ? (
+                <>
+                  <CloudOff className="w-16 h-16 text-[#5C927A]" />
+                  <h2 className="text-3xl font-bold text-center">Finance check temporarily unavailable</h2>
+                  <p className="text-muted-foreground text-center max-w-md">{creditResult.message}</p>
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={submitCreditCheck.isPending}
+                    className="bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white"
+                  >
+                    {submitCreditCheck.isPending ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Trying again…</> : "Try again"}
+                  </Button>
+                </>
+              ) : creditResult.failure === "details" || creditResult.failure === "nomatch" ? (
+                <>
+                  <SearchX className="w-16 h-16 text-[#5C927A]" />
+                  <h2 className="text-3xl font-bold text-center">Let's check your details</h2>
+                  <p className="text-muted-foreground text-center max-w-md">{creditResult.message}</p>
+                  <Button onClick={() => setStep(1)} variant="outline">Check my details</Button>
                 </>
               ) : (
                 <>
