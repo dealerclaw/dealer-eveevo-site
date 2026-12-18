@@ -4,7 +4,7 @@ import Footer from "@/components/Footer";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, Smartphone, Globe } from "lucide-react";
+import { Loader2, RefreshCw, Smartphone, Globe, Phone } from "lucide-react";
 import { TrafficLight, type Light } from "@/components/eveevo/FinanceLight";
 import { AffordCard } from "@/components/eveevo/Afford";
 
@@ -16,7 +16,7 @@ const TONE: Record<Light, string> = {
   red: "border-red-500/40 bg-red-500/10 text-red-700",
 };
 const NEXT: Record<Light, string> = {
-  green: "Pre-approved for 30 days on your details and a soft search. Next: Evolution Funding will text or call you. Call them back to complete the next stage. The lender may do a hard credit search before the money is lent.",
+  green: "Pre-approved for 30 days on your details and a soft search. Next: call My Car Credit (part of Evolution Funding) to complete the next stage. The lender may do a hard credit search before the money is lent.",
   amber: "Evolution Funding is working on it. They'll email or call you, and the light here changes when they decide.",
   red: "This one wasn't approved. You can still try another car or a bigger deposit.",
 };
@@ -111,6 +111,12 @@ function MyFinanceBody() {
                     {a.decision ? <>Evolution Funding: <span className="text-foreground">{a.decision}</span>. </> : null}
                     {NEXT[a.light]}
                   </p>
+                  {a.light !== "red" && (
+                    <a href="tel:+441246458810"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95">
+                      <Phone className="h-4 w-4" /> Call My Car Credit · 01246 458810
+                    </a>
+                  )}
                 </div>
               </div>
             </li>
