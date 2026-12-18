@@ -3,7 +3,8 @@
  * near-black #12130E, the yellow finance heading, Rubik, gentle motion.
  */
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trpc } from "@/lib/trpc";
 import { Link } from "wouter";
 import { ArrowRight, Apple, Camera } from "lucide-react";
 import type { ReactNode } from "react";
@@ -177,6 +178,7 @@ export function AppCarCard({ car }: { car: any }) {
             </div>
             <span className="shrink-0 text-xl font-semibold text-[#5c927a]">{money(car.price)}</span>
           </div>
+          <CardMonthly carId={car.id} />
           <div className="mt-4 grid grid-cols-2 gap-2">
             <a href={viewingUrl(car)} className="rounded-lg bg-[#9bcb90] py-2.5 text-center text-sm font-semibold text-[#12130e] transition-colors hover:bg-[#8cc080]">Book a viewing</a>
             <Link href={`/cars/${car.id}`} className="rounded-lg bg-[#12130e] py-2.5 text-center text-sm font-semibold text-white transition-colors hover:bg-black">Learn more</Link>
@@ -184,6 +186,35 @@ export function AppCarCard({ car }: { car: any }) {
         </div>
       </div>
     </motion.div>
+  );
+}
+
+/** A card's monthly price from Evolution Funding (PCP, else HP), fetched once the card scrolls into view. */
+function CardMonthly({ carId }: { carId: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen) return;
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: "200px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+  const q = trpc.finance.cardQuote.useQuery({ carId }, { enabled: seen && carId > 0, staleTime: 30 * 60_000, retry: 0 });
+  const d = q.data;
+  return (
+    <div ref={ref} className="mt-2 min-h-[1.5rem]">
+      {d ? (
+        <Link href={`/cars/${carId}#finance-calculator`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" title={`${d.kind.toUpperCase()} at ${d.apr.toFixed(1)}% APR, £${d.deposit.toLocaleString("en-GB")} deposit, ${d.term} months`}>
+          <span className="font-semibold text-[#12130e]">£{Math.round(d.monthly).toLocaleString("en-GB")}/mo</span>
+          <span className="text-[#6b6b68]">{d.kind.toUpperCase()}{d.aprIsYours ? " at your rate" : ""}</span>
+          {d.inBudget === true && <span className="rounded-full bg-[rgba(155,203,144,.3)] px-2 py-0.5 text-xs font-medium text-[#2f5d48]">In your budget</span>}
+          {d.inBudget === false && <span className="rounded-full bg-[#f4f4f2] px-2 py-0.5 text-xs text-[#6b6b68]">Over budget</span>}
+        </Link>
+      ) : q.isFetching ? (
+        <span className="inline-block h-4 w-32 animate-pulse rounded bg-[#f0f0ee]" />
+      ) : null}
+    </div>
   );
 }
 

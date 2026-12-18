@@ -2,7 +2,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { lookupAddressByPostcode } from "./_core/addressLookup";
-import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR } from "./_core/evolutionFunding";
+import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR, maxLoan, cardMonthly } from "./_core/evolutionFunding";
 import { TRPCError } from "@trpc/server";
 
 /** The user's latest free Finance Check that came back with a result: saved on their account. */
@@ -21,6 +21,15 @@ function addressParts(ad: Record<string, any>) {
   const first = bits[0] ?? "";
   const m = first.match(/^(\d+[a-z]?)\s+(.*)$/i);
   return { no: m ? m[1] : first, street: m ? m[2] : bits[1] ?? "", town: bits[bits.length - 1] ?? "" };
+}
+
+type Budget = { monthly: number; deposit: number; term: 24 | 36 | 48 | 60 };
+const DEFAULT_BUDGET: Budget = { monthly: 300, deposit: 0, term: 48 }; // the app's starting budget
+function budgetOf(row: { responseData: unknown } | null): Budget & { set: boolean } {
+  const b = (row?.responseData as any)?.budget;
+  return b && Number(b.monthly) > 0
+    ? { monthly: Number(b.monthly), deposit: Number(b.deposit) || 0, term: ([24, 36, 48, 60].includes(Number(b.term)) ? Number(b.term) : 48) as Budget["term"], set: true }
+    : { ...DEFAULT_BUDGET, set: false };
 }
 
 export const financeRouter = router({
@@ -79,7 +88,12 @@ export const financeRouter = router({
     const r = row.responseData as any;
     const a = row.applicantData as any;
     const apps = await db.getUserFinanceApplications(ctx.user.id);
+    const apr = Number(r.apr) > 0 ? Number(r.apr) : null;
+    const budget = budgetOf(row);
     return {
+      budget,
+      /** The most they can spend on a car with this budget (cash price), as the app's budget search works it out. */
+      maxPrice: Math.floor(budget.deposit + maxLoan(budget.monthly, budget.term, apr ?? TYPICAL_APR)),
       checkedAt: row.createdAt,
       creditScore: r.creditScore ?? null,
       band: r.band ?? null,
@@ -97,6 +111,48 @@ export const financeRouter = router({
         .map(x => ({ carId: x.carId, applicationId: (x.responseData as any).proposal.applicationId as number, at: x.createdAt })),
     };
   }),
+
+  // Save "what I want to pay a month" on the account, with the saved Finance Check
+  setBudget: protectedProcedure
+    .input(z.object({
+      monthly: z.number().min(25).max(5000),
+      deposit: z.number().min(0).max(200000),
+      term: z.union([z.literal(24), z.literal(36), z.literal(48), z.literal(60)]),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const row = await latestCheck(ctx.user.id);
+      if (!row) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please do the Free Finance Check first." });
+      await db.updateFinanceApplication(row.id, { responseData: { ...(row.responseData as any), budget: { ...input, monthly: Math.round(input.monthly), deposit: Math.round(input.deposit) } } });
+      return { ok: true };
+    }),
+
+  // A car card's monthly price: PCP from Evolution at the user's rate and budget (HP if PCP isn't offered)
+  cardQuote: publicProcedure
+    .input(z.object({ carId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      const car = await db.getCarById(input.carId);
+      const price = Number(car?.price);
+      if (!car || !(price >= 1000)) return null;
+      const row = ctx.user ? await latestCheck(ctx.user.id) : null;
+      const apr = Number((row?.responseData as any)?.apr) > 0 ? Number((row!.responseData as any).apr) : TYPICAL_APR;
+      const b = budgetOf(row);
+      // Their budget deposit, but at least the 10% lenders ask for; their term; 10,000 miles a year.
+      const deposit = Math.round(Math.min(price * 0.9, Math.max(price * 0.1, b.deposit)));
+      const term = b.term === 24 ? 36 : b.term;
+      try {
+        const m = await cardMonthly({ carId: car.id, price, deposit, term, annualMiles: 10000, mileage: Number(car.mileage) || 0, year: car.year, vrm: car.registrationNumber, apr });
+        if (m.pcp == null && m.hp == null) return null;
+        const monthly = (m.pcp ?? m.hp)!;
+        return {
+          kind: m.pcp != null ? ("pcp" as const) : ("hp" as const),
+          monthly, deposit, term, apr,
+          aprIsYours: Number((row?.responseData as any)?.apr) > 0,
+          inBudget: row && b.set ? monthly <= b.monthly : null,
+        };
+      } catch {
+        return null;
+      }
+    }),
 
   // Full application to Evolution Funding for one car, using the saved free check: nothing to fill in again
   applyForCar: protectedProcedure

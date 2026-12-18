@@ -407,3 +407,34 @@ export async function submitProposal(proposal: Record<string, unknown>): Promise
     return { ok: false, message: "Our finance partner is temporarily unavailable. Please try again shortly." };
   }
 }
+
+// ── Budget maths, as the app's budget search (functions/javascript/search_functions/finance.js) ──
+const monthlyRate = (apr: number) => Math.pow(1 + apr / 100, 1 / 12) - 1;
+/** Most a buyer can borrow paying `monthly` for `months` at `apr` (hire purchase estimate). */
+export function maxLoan(monthly: number, months: number, apr: number) {
+  const r = monthlyRate(apr);
+  return r <= 0 ? monthly * months : (monthly * (1 - Math.pow(1 + r, -months))) / r;
+}
+
+/** Evolution calls at once from car cards, so a page of cards doesn't flood our finance partner. */
+let running = 0;
+const waiting: (() => void)[] = [];
+export async function limited<T>(fn: () => Promise<T>): Promise<T> {
+  if (running >= 4) await new Promise<void>(r => waiting.push(r));
+  running++;
+  try { return await fn(); } finally { running--; waiting.shift()?.(); }
+}
+
+const cardCache = new Map<string, { at: number; v: { pcp: number | null; hp: number | null } }>();
+/** A car card's monthly PCP (and HP if PCP isn't offered), cached six hours. */
+export async function cardMonthly(p: Parameters<typeof getMonthlyQuotes>[0] & { carId: number }) {
+  const key = [p.carId, p.price, p.deposit, p.term, p.annualMiles, p.apr].join("|");
+  const hit = cardCache.get(key);
+  if (hit && Date.now() - hit.at < 6 * 36e5) return hit.v;
+  const pcp = await limited(() => getMonthlyQuotes({ ...p, only: "pcp" })).then(q => q.pcp?.monthly ?? null);
+  const hp = pcp == null ? await limited(() => getMonthlyQuotes({ ...p, only: "hp" })).then(q => q.hp?.monthly ?? null) : null;
+  const v = { pcp, hp };
+  if (cardCache.size > 5000) cardCache.clear();
+  cardCache.set(key, { at: Date.now(), v });
+  return v;
+}
