@@ -16,7 +16,7 @@ const TONE: Record<Light, string> = {
   red: "border-red-500/40 bg-red-500/10 text-red-700",
 };
 const NEXT: Record<Light, string> = {
-  green: "Conditionally approved for 30 days. Next, your Evolution Funding specialist will be in touch, and the lender may do a hard credit search before final approval.",
+  green: "Pre-approved for 30 days on your details and a soft search. Next: Evolution Funding will text or call you. Call them back to complete the next stage. The lender may do a hard credit search before the money is lent.",
   amber: "Evolution Funding is working on it. They'll email or call you, and the light here changes when they decide.",
   red: "This one wasn't approved. You can still try another car or a bigger deposit.",
 };
