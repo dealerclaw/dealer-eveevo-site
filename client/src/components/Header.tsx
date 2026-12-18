@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { FinanceLightButton } from "@/components/eveevo/FinanceLight";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -84,6 +85,7 @@ export default function Header() {
         <div className="flex items-center space-x-4">
           {isAuthenticated ? (
             <>
+              <FinanceLightButton />
               <Button variant="ghost" size="icon" asChild className="hidden md:inline-flex text-white/75 hover:bg-white/10 hover:text-white">
                 <Link href="/favorites">
                   <Heart className="h-5 w-5" />
@@ -113,6 +115,10 @@ export default function Header() {
                   <DropdownMenuItem onClick={() => navigate('/account')}>
                     <User className="mr-2 h-4 w-4" />
                     <span>My Account</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => navigate('/my-finance')}>
+                    <FileText className="mr-2 h-4 w-4" />
+                    <span>My Finance</span>
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate('/reservations')}>
                     <FileText className="mr-2 h-4 w-4" />
@@ -188,6 +194,11 @@ export default function Header() {
                 <Link href="/compare" className="text-lg font-medium hover:text-primary">
                   Compare
                 </Link>
+                {isAuthenticated && (
+                  <Link href="/my-finance" className="text-lg font-medium hover:text-primary">
+                    My Finance
+                  </Link>
+                )}
                 {!isAuthenticated && (
                   <>
                     <hr className="my-2" />

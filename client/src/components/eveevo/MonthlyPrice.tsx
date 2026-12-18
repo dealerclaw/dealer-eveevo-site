@@ -99,7 +99,8 @@ function Column({
 
       {sentId ? (
         <p className="mt-5 flex items-center justify-center gap-2 rounded-full bg-[rgba(155,203,144,.25)] px-4 py-3 text-sm font-semibold text-[#2f5d48]">
-          <CheckCircle2 className="h-5 w-5" /> Application sent · ref {sentId}
+          <CheckCircle2 className="h-5 w-5" /> Application sent · ref {sentId} ·{" "}
+          <Link href="/my-finance" className="underline">see its status</Link>
         </p>
       ) : check && quote ? (
         <button type="button" onClick={() => setApplying(true)} className={applyCls}>Apply Now</button>
@@ -248,7 +249,7 @@ function ApplyDialog({
   const [confirm, setConfirm] = useState(false);
   const [mEmail, setMEmail] = useState(false);
   const [mSms, setMSms] = useState(false);
-  const apply = trpc.finance.applyForCar.useMutation({ onSuccess: r => { if (r.ok) utils.finance.myFinanceCheck.invalidate(); } });
+  const apply = trpc.finance.applyForCar.useMutation({ onSuccess: r => { if (r.ok) { utils.finance.myFinanceCheck.invalidate(); utils.finance.myApplications.invalidate(); } } });
   const res = apply.data;
   const row = (k: string, v: string) => v ? <div className="flex justify-between gap-4 py-1.5"><dt className="text-[#30302e]">{k}</dt><dd className="text-right font-medium text-[#12130e]">{v}</dd></div> : null;
 
@@ -262,6 +263,7 @@ function ApplyDialog({
             <p className="mt-2 text-[#30302e]">{res.alreadySent ? "You've already applied for this car." : "Evolution Funding has your application and will be in touch with a decision."}</p>
             <p className="mt-4 text-sm text-[#30302e]">Your application reference</p>
             <p className="text-3xl font-semibold tracking-wide text-[#12130e]">{res.applicationId}</p>
+            <p className="mt-3 text-sm text-[#30302e]">Follow it in <Link href="/my-finance" className="font-semibold underline">My finance</Link>: the light turns green when it's approved.</p>
             <button type="button" onClick={onClose} className={applyCls}>Back to the car</button>
           </div>
         ) : (

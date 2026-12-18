@@ -438,3 +438,35 @@ export async function cardMonthly(p: Parameters<typeof getMonthlyQuotes>[0] & { 
   cardCache.set(key, { at: Date.now(), v });
   return v;
 }
+
+// ── Application status (POST /decision {ApplicationId}) ──
+export type Light = "green" | "amber" | "red";
+export interface Decision { applicationId: number; decision: string; light: Light; label: string; checkedAt: string }
+
+/** Evolution's decision text → traffic light. Anything we don't recognise stays amber (in progress). */
+export function lightFor(text: string): { light: Light; label: string } {
+  const t = text.toLowerCase();
+  if (/declin|reject|cancel|withdraw|not taken|ntu|unsuccess|lost|expired/.test(t)) return { light: "red", label: "Not approved" };
+  if (/pre-?approv/.test(t)) return { light: "green", label: "Pre-approved" };
+  if (/approv|accept|paid|payout|pay out|complete|signed|funded/.test(t)) return { light: "green", label: "Approved" };
+  return { light: "amber", label: "In progress" };
+}
+
+const decisionCache = new Map<number, Decision>();
+/** Current status of one application, from Evolution, cached 15 minutes. Null if Evolution can't say. */
+export async function getDecision(applicationId: number): Promise<Decision | null> {
+  const hit = decisionCache.get(applicationId);
+  if (hit && Date.now() - Date.parse(hit.checkedAt) < 15 * 60e3) return hit;
+  try {
+    const j = await evoPost("decision", { ApplicationId: applicationId });
+    const d = j?.data;
+    if (j?.error === true || !d || d.Error || !d.ApplicationID) return hit ?? null;
+    const text = typeof d.Decision === "string" && d.Decision.trim() ? d.Decision.trim() : "With Evolution";
+    const v: Decision = { applicationId, decision: text, ...lightFor(text), checkedAt: new Date().toISOString() };
+    decisionCache.set(applicationId, v);
+    return v;
+  } catch (e) {
+    console.error("Evolution decision error:", e instanceof Error ? e.message : e);
+    return hit ?? null;
+  }
+}

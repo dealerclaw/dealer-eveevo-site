@@ -48,6 +48,9 @@ async function startServer() {
   app.use("/api", localAuthRouter);
   // Image upload endpoint
   app.use("/api", uploadImageRouter);
+  // Application status for the EVEEVO app (shared secret)
+  const { default: financeDecisionsRoute } = await import("../financeDecisionsRoute");
+  app.use("/api", financeDecisionsRoute);
   // Uploaded files (local-disk storage; mount a volume at STORAGE_DIR)
   const { STORAGE_DIR } = await import("../storage");
   app.use("/uploads", express.static(STORAGE_DIR, { maxAge: "7d" }));
