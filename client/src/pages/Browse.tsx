@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import TestDriveBookingDialog from "@/components/TestDriveBookingDialog";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
+import { AffordCard } from "@/components/eveevo/Afford";
 
 export default function Browse() {
   const [location, navigate] = useLocation();
@@ -334,7 +335,8 @@ export default function Browse() {
           </div>
         </section>
         <div className="container">
-          
+          <div className="mb-8"><AffordCard compact /></div>
+
           {/* Mobile Filter Toggle */}
           <div className="lg:hidden mb-4">
             <Button
