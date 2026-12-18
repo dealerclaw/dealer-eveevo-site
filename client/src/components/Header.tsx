@@ -72,6 +72,14 @@ export default function Header() {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
+                  <Link href="/finance" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
+                    Finance
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+
+              <NavigationMenuItem>
+                <NavigationMenuLink asChild>
                   <Link href="/for-dealers" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
                     For Dealers
                   </Link>

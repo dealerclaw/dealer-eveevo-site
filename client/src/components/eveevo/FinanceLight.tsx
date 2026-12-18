@@ -29,7 +29,7 @@ export function FinanceLightButton({ className }: { className?: string }) {
     <Link href="/my-finance" className={cn("inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white", className)}
       title="My finance applications">
       <TrafficLight light={data.light} />
-      <span className="hidden lg:inline">My finance</span>
+      <span className="hidden whitespace-nowrap xl:inline">My finance</span>
     </Link>
   );
 }

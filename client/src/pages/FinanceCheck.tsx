@@ -69,6 +69,8 @@ export default function FinanceCheck() {
   const searchParams = new URLSearchParams(useSearch());
   const carId = searchParams.get("carId");
   const carIdNum = carId ? parseInt(carId) : 0;
+  /** Came from the finance journey (/finance): send them back there afterwards. */
+  const fromJourney = searchParams.get("next") === "finance";
   const { data: car } = trpc.cars.getById.useQuery({ id: carIdNum }, { enabled: carIdNum > 0 });
   const utils = trpc.useUtils();
   const { data: savedCheck } = trpc.finance.myFinanceCheck.useQuery(undefined, { retry: 0, staleTime: 60_000 });
@@ -260,8 +262,8 @@ export default function FinanceCheck() {
                 There's no need to do it again: every car shows your monthly price, and you can apply with one tap.
                 Only check again if your details have changed.
               </p>
-              <button type="button" onClick={() => setLocation(carId ? `/cars/${carId}#finance-calculator` : "/browse")} className="mt-3 rounded-full bg-[#12130e] px-5 py-2.5 text-sm font-semibold text-white">
-                {carId ? "Back to the car" : "See what I can afford"}
+              <button type="button" onClick={() => setLocation(carId ? `/cars/${carId}#finance-calculator` : fromJourney ? "/finance" : "/browse")} className="mt-3 rounded-full bg-[#12130e] px-5 py-2.5 text-sm font-semibold text-white">
+                {carId ? "Back to the car" : fromJourney ? "Back to your finance steps" : "See what I can afford"}
               </button>
             </div>
           ) : (
@@ -724,6 +726,7 @@ export default function FinanceCheck() {
                     </div>
                   )}
                   <div className="flex flex-wrap justify-center gap-3">
+                    {fromJourney && <Button onClick={() => setLocation("/finance")} className="bg-[#12130e] text-white">Next: shop cars in your budget</Button>}
                     <Button onClick={() => setLocation("/browse")} className="bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white">Find a car</Button>
                     {creditResult.applicationUrl && <Button variant="outline" asChild><a href={creditResult.applicationUrl} target="_blank" rel="noopener noreferrer">Continue with Evolution Funding</a></Button>}
                   </div>
