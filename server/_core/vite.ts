@@ -60,6 +60,12 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath));
 
+  // A missing build file (e.g. a page opened before the last deploy asking for an old file name)
+  // gets a real 404, not the home page: the browser then reloads instead of failing on HTML.
+  app.use("/assets", (_req, res) => {
+    res.status(404).type("text/plain").send("Not found");
+  });
+
   // fall through to index.html if the file doesn't exist
   app.use("*", (_req, res) => {
     res.sendFile(path.resolve(distPath, "index.html"));

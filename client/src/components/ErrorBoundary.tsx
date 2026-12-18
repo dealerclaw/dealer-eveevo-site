@@ -21,6 +21,17 @@ class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
+  componentDidCatch(error: Error) {
+    // A page from before the last deploy asking for an old file: reload once for the new site.
+    if (/dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(error?.message ?? "")) {
+      const KEY = "eveevo-reloaded-for-new-version";
+      if (!sessionStorage.getItem(KEY)) {
+        sessionStorage.setItem(KEY, "1");
+        window.location.reload();
+      }
+    }
+  }
+
   render() {
     if (this.state.hasError) {
       return (

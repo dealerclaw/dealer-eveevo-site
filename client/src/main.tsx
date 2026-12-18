@@ -9,6 +9,20 @@ import App from "./App";
 
 import "./index.css";
 
+// After a deploy, a page opened earlier may ask for old file names. Reload once to get the new
+// site rather than showing an error (sessionStorage stops a reload loop).
+const STALE_KEY = "eveevo-reloaded-for-new-version";
+function reloadForNewVersion(): boolean {
+  if (sessionStorage.getItem(STALE_KEY)) return false;
+  sessionStorage.setItem(STALE_KEY, "1");
+  window.location.reload();
+  return true;
+}
+window.addEventListener("vite:preloadError", (e) => {
+  if (reloadForNewVersion()) e.preventDefault();
+});
+window.addEventListener("load", () => setTimeout(() => sessionStorage.removeItem(STALE_KEY), 10_000));
+
 const queryClient = new QueryClient();
 
 // Pages that are intentionally public — never redirect from these even if a protected
