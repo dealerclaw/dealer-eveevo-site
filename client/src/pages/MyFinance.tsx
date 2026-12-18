@@ -1,11 +1,13 @@
 import { Fragment } from "react";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "../../../server/routers";
 import { Link } from "wouter";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, Smartphone, Globe, Phone } from "lucide-react";
+import { Loader2, RefreshCw, Smartphone, Globe, Phone, BadgeCheck } from "lucide-react";
 import { TrafficLight, type Light } from "@/components/eveevo/FinanceLight";
 import { AffordCard } from "@/components/eveevo/Afford";
 
@@ -56,6 +58,62 @@ export default function MyFinance() {
   );
 }
 
+type Apps = inferRouterOutputs<AppRouter>["finance"]["myApplications"]["applications"];
+
+/** Your Finance Check at a glance: your own rate, how much you can borrow, and any pre-approval. */
+function CheckSummary({ apps }: { apps: Apps }) {
+  const { data: check, isLoading } = trpc.finance.myFinanceCheck.useQuery(undefined, { staleTime: 60_000, retry: 0 });
+  if (isLoading) return null;
+  if (!check) {
+    return (
+      <div className="rounded-2xl bg-[#0d1f14] p-6 text-white">
+        <p className="text-lg font-semibold">See your own rate and how much you can borrow</p>
+        <p className="mt-1 text-sm text-white/75">The free Finance Check takes a couple of minutes and doesn't affect your credit score.</p>
+        <Button asChild className="mt-4 bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white"><Link href="/finance-check">Free Finance Check</Link></Button>
+      </div>
+    );
+  }
+  const borrow = Math.max(0, check.maxPrice - check.budget.deposit);
+  const pre = apps.find(a => a.light === "green" && a.stage >= 2 && a.borrowed);
+  const date = (d: string | Date) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const until = pre ? new Date(new Date(pre.at).getTime() + 30 * 864e5) : null;
+  return (
+    <div className="overflow-hidden rounded-2xl bg-[#0d1f14] text-white shadow-lg">
+      <div className="bg-[radial-gradient(ellipse_at_80%_0%,rgba(155,203,144,.3),transparent_60%)] p-5 sm:p-6">
+        <p className="text-sm text-[#c3e6b9]">Your Finance Check{check.checkedAt ? ` · ${date(check.checkedAt)}` : ""}{check.from === "app" ? " · from the EVEEVO app" : ""}</p>
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-white/60">Your rate</p>
+            <p className="text-3xl font-semibold">{check.apr != null ? `${check.apr.toFixed(1)}%` : "—"} <span className="text-base font-normal text-white/70">APR</span></p>
+            <p className="text-xs text-white/60">{check.apr != null ? "Your own rate from Evolution Funding (soft search)" : "Your rate wasn't returned; prices use the typical 10.9%"}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wide text-white/60">On your budget, borrow up to</p>
+            <p className="text-3xl font-semibold">{gbp(borrow)}</p>
+            <p className="text-xs text-white/60">At {gbp(check.budget.monthly)} a month over {check.budget.term} months at your rate{check.budget.deposit ? `, plus your ${gbp(check.budget.deposit)} deposit: cars up to ${gbp(check.maxPrice)}` : ""}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wide text-white/60">Pre-approved</p>
+            {pre ? (
+              <>
+                <p className="flex items-center gap-2 text-3xl font-semibold text-[#9bcb90]"><BadgeCheck className="h-7 w-7" />{gbp(pre.borrowed)}</p>
+                <p className="text-xs text-white/60">{pre.car}{until ? ` · valid until ${date(until)}` : ""}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-3xl font-semibold text-white/40">—</p>
+                <p className="text-xs text-white/60">Apply on a car to get pre-approved</p>
+              </>
+            )}
+          </div>
+        </div>
+        <p className="mt-4 text-xs text-white/55">Change your monthly budget, deposit or term below to see what you can borrow. Final approval is the lender's, after your full application.</p>
+      </div>
+    </div>
+  );
+}
+
+
 function MyFinanceBody() {
   const { isAuthenticated, loading } = useAuth();
   const { data, isLoading, refetch, isFetching } = trpc.finance.myApplications.useQuery(undefined, { enabled: isAuthenticated, retry: 0 });
@@ -87,6 +145,8 @@ function MyFinanceBody() {
           <span className="inline-flex items-center gap-1.5"><TrafficLight light="red" /> Not approved</span>
         </div>
       </div>
+
+      <CheckSummary apps={apps} />
 
       {apps.length === 0 ? (
         <div className="rounded-2xl border p-8 text-center space-y-3">

@@ -342,7 +342,7 @@ export const financeRouter = router({
       pushToApp(ctx.user, {
         application: {
           applicationId: sent.applicationId, car: [car.year, car.make, car.model].filter(Boolean).join(" "),
-          carRef: `https://dealer.eveevo.co.uk/cars/${car.id}`, product: input.product, monthly: quote.monthly, at: new Date().toISOString(),
+          carRef: `https://dealer.eveevo.co.uk/cars/${car.id}`, product: input.product, monthly: quote.monthly, borrowed: quote.borrowed, apr: quote.apr, at: new Date().toISOString(),
         },
       });
       return { ok: true as const, applicationId: sent.applicationId!, alreadySent: false };
