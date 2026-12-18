@@ -228,7 +228,7 @@ export const financeRouter = router({
     const decisions = await Promise.all(list.map(a => getDecision(a.applicationId)));
     const applications = list.map((a, i) => {
       const d = decisions[i];
-      return { ...a, decision: d?.decision ?? null, light: (d?.light ?? "amber") as Light, label: d?.label ?? "Sent", checkedAt: d?.checkedAt ?? null };
+      return { ...a, decision: d?.decision ?? null, light: (d?.light ?? "amber") as Light, label: d?.label ?? "Sent", stage: d?.stage ?? 1, checkedAt: d?.checkedAt ?? null };
     });
     const rank = { green: 2, amber: 1, red: 0 } as const;
     const best = applications.reduce<Light | null>((b, a) => (b === null || rank[a.light] > rank[b] ? a.light : b), null);
