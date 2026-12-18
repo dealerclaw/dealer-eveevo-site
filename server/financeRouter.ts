@@ -232,7 +232,7 @@ export const financeRouter = router({
       const m = /\/cars\/(\d+)/.exec(String((a as any).carRef || ""));
       list.push({
         applicationId: a.applicationId, carId: m ? Number(m[1]) : null, car: a.car || "Car", image: null,
-        product: a.product || "", monthly: a.monthly, apr: null, borrowed: null, deposit: null, term: null, at: a.at, source: "app",
+        product: a.product || "", monthly: a.monthly, apr: (a as any).apr ?? null, borrowed: (a as any).borrowed ?? null, deposit: null, term: null, at: a.at, source: "app",
       });
     }
     list.sort((a, b) => b.at.localeCompare(a.at));
