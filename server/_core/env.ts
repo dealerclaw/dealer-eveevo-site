@@ -15,5 +15,8 @@ export const ENV = {
   EVOLUTION_FUNDING_API_PASSWORD: process.env.EVOLUTION_FUNDING_API_PASSWORD ?? "",
   // OneAuto API for address lookup
   ONEAUTO_API_KEY: process.env.ONEAUTO_API_KEY ?? "",
+  // One Finance Check for the app and the website (EVEEVO app's Firebase function financeSync)
+  FINANCE_SYNC_SECRET: process.env.FINANCE_SYNC_SECRET ?? "",
+  FINANCE_SYNC_URL: process.env.FINANCE_SYNC_URL ?? "https://europe-west2-eveevo-af2fa.cloudfunctions.net/financeSync",
   ONEAUTO_API_URL: process.env.ONEAUTO_API_URL ?? "",
 };

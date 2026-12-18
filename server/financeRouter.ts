@@ -4,6 +4,8 @@ import * as db from "./db";
 import { lookupAddressByPostcode } from "./_core/addressLookup";
 import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR, maxLoan, cardMonthly } from "./_core/evolutionFunding";
 import { TRPCError } from "@trpc/server";
+import { dialFromOutcome, bandFromDial } from "./_core/evolutionFunding";
+import { appSyncEnabled, appProfile, pushToApp, appLinkStatus, appLinkCode, appUnlink } from "./_core/appFinanceSync";
 
 /** The user's latest free Finance Check that came back with a result: saved on their account. */
 async function latestCheck(userId: number) {
@@ -21,6 +23,42 @@ function addressParts(ad: Record<string, any>) {
   const first = bits[0] ?? "";
   const m = first.match(/^(\d+[a-z]?)\s+(.*)$/i);
   return { no: m ? m[1] : first, street: m ? m[2] : bits[1] ?? "", town: bits[bits.length - 1] ?? "" };
+}
+
+const checkedAt = (row: { createdAt: Date; responseData: unknown }) =>
+  String((row.responseData as any)?.checkedAt ?? new Date(row.createdAt).toISOString());
+
+/**
+ * A Finance Check done in the EVEEVO app (on a linked account) becomes the website's saved
+ * check when it's newer than the one here, so the buyer never does it twice.
+ */
+async function importFromApp(user: { id: number; email?: string | null; loginMethod?: string | null; emailVerified?: boolean | null }) {
+  if (!appSyncEnabled()) return;
+  const p = await appProfile(user);
+  if (!p) return;
+  const local = await latestCheck(user.id);
+  const c = p.check;
+  if (c && p.applicant && String((local?.responseData as any)?.applicationReference ?? "") !== String(c.quoteId)
+      && (!local || c.checkedAt > checkedAt(local))) {
+    const dial = c.creditScore ?? dialFromOutcome(c.outcome);
+    await db.createFinanceApplication({
+      userId: user.id,
+      creditScore: dial,
+      applicantData: p.applicant,
+      externalApplicationId: String(c.quoteId),
+      responseData: {
+        success: true, outcome: c.outcome, creditScore: dial, band: c.band ?? bandFromDial(dial), apr: c.apr ?? undefined,
+        applicationReference: String(c.quoteId), applicationUrl: c.applicationUrl ?? undefined,
+        checkedAt: c.checkedAt, from: c.source === "app" ? "app" : "web", ...(p.budget ? { budget: p.budget } : {}),
+      },
+      status: "submitted",
+    });
+    return;
+  }
+  // Same check: take a budget set in the app if there's none here.
+  if (local && p.budget && !(local.responseData as any)?.budget) {
+    await db.updateFinanceApplication(local.id, { responseData: { ...(local.responseData as any), budget: p.budget } });
+  }
 }
 
 type Budget = { monthly: number; deposit: number; term: 24 | 36 | 48 | 60 };
@@ -83,6 +121,7 @@ export const financeRouter = router({
   // The signed-in user's saved free Finance Check (null if none), for car pages and one-tap applications
   myFinanceCheck: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.user) return null;
+    await importFromApp(ctx.user).catch(e => console.error("Import app finance check:", e));
     const row = await latestCheck(ctx.user.id);
     if (!row) return null;
     const r = row.responseData as any;
@@ -95,6 +134,7 @@ export const financeRouter = router({
       /** The most they can spend on a car with this budget (cash price), as the app's budget search works it out. */
       maxPrice: Math.floor(budget.deposit + maxLoan(budget.monthly, budget.term, apr ?? TYPICAL_APR)),
       checkedAt: row.createdAt,
+      from: (r.from as string | undefined) ?? "web",
       creditScore: r.creditScore ?? null,
       band: r.band ?? null,
       apr: Number(r.apr) > 0 ? Number(r.apr) : null,
@@ -122,7 +162,9 @@ export const financeRouter = router({
     .mutation(async ({ ctx, input }) => {
       const row = await latestCheck(ctx.user.id);
       if (!row) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please do the Free Finance Check first." });
-      await db.updateFinanceApplication(row.id, { responseData: { ...(row.responseData as any), budget: { ...input, monthly: Math.round(input.monthly), deposit: Math.round(input.deposit) } } });
+      const budget = { ...input, monthly: Math.round(input.monthly), deposit: Math.round(input.deposit) };
+      await db.updateFinanceApplication(row.id, { responseData: { ...(row.responseData as any), budget } });
+      pushToApp(ctx.user, { budget });
       return { ok: true };
     }),
 
@@ -258,6 +300,12 @@ export const financeRouter = router({
         },
         status: "submitted",
       });
+      pushToApp(ctx.user, {
+        application: {
+          applicationId: sent.applicationId, car: [car.year, car.make, car.model].filter(Boolean).join(" "),
+          carRef: `https://dealer.eveevo.co.uk/cars/${car.id}`, product: input.product, monthly: quote.monthly, at: new Date().toISOString(),
+        },
+      });
       return { ok: true as const, applicationId: sent.applicationId!, alreadySent: false };
     }),
 
@@ -346,6 +394,9 @@ export const financeRouter = router({
         term: input.term,
       });
 
+      const checkedAtIso = new Date().toISOString();
+      if (result.success) Object.assign(result, { checkedAt: checkedAtIso });
+
       // Save to database
       const applicationId = await db.createFinanceApplication({
         userId: ctx.user.id,
@@ -386,11 +437,35 @@ export const financeRouter = router({
         status: result.success ? 'submitted' : 'draft',
       });
 
+      // The app gets the same check and details (on a linked account), so it's never done twice.
+      if (result.success && result.applicationReference) {
+        const saved = await latestCheck(ctx.user.id);
+        pushToApp(ctx.user, {
+          check: {
+            quoteId: Number(result.applicationReference), outcome: result.outcome, apr: result.apr, creditScore: result.creditScore,
+            band: result.band, applicationUrl: result.applicationUrl, checkedAt: checkedAtIso,
+          },
+          applicant: saved?.applicantData,
+        });
+      }
+
       return {
         ...result,
         applicationId,
       };
     }),
+
+  // Link the EVEEVO app: whether it's linked, and a code to type into the app
+  appLink: protectedProcedure.query(async ({ ctx }) => {
+    if (!appSyncEnabled()) return { enabled: false as const, linked: false };
+    return { enabled: true as const, linked: (await appLinkStatus(ctx.user)) === true };
+  }),
+  appLinkCode: protectedProcedure.mutation(async ({ ctx }) => {
+    const c = await appLinkCode(ctx.user);
+    if (!c) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "We couldn't get a code just now. Please try again." });
+    return c;
+  }),
+  appUnlink: protectedProcedure.mutation(async ({ ctx }) => ({ ok: await appUnlink(ctx.user) })),
 
   // Get user's finance applications
   getMyApplications: protectedProcedure
