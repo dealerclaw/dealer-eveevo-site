@@ -928,7 +928,13 @@ function Scene({ onGo, active, setActive, autoRotate, touch, follow, passing, on
   );
 }
 
-export default function EvCity({ className = "" }: { className?: string }) {
+export default function EvCity({ className = "", onDistrict, fullScreen = false }: {
+  className?: string;
+  /** Instead of going to the district's page (e.g. the EVEEVO app handles it natively). */
+  onDistrict?: (d: District) => void;
+  /** The scene fills the screen (app race view): touch drags the camera instead of scrolling the page. */
+  fullScreen?: boolean;
+}) {
   const [, setLocation] = useLocation();
   const [active, setActive] = useState<string | null>(null);
   const [passing, setPassing] = useState<string | null>(null);
@@ -938,6 +944,7 @@ export default function EvCity({ className = "" }: { className?: string }) {
   const now = DISTRICTS.find((d) => d.key === passing);
   const onGo = (d: District) => {
     document.body.style.cursor = "";
+    if (onDistrict) return onDistrict(d);
     if (d.href.startsWith("#")) document.querySelector(d.href)?.scrollIntoView({ behavior: "smooth" });
     else setLocation(d.href);
   };
@@ -961,7 +968,7 @@ export default function EvCity({ className = "" }: { className?: string }) {
         gl={{ antialias: false, powerPreference: "high-performance", stencil: false }}
         frameloop={reduced ? "demand" : "always"}
         onPointerMissed={() => setActive(null)}
-        style={{ touchAction: narrow ? "pan-y" : "none" }}
+        style={{ touchAction: narrow && !fullScreen ? "pan-y" : "none" }}
       >
         <Suspense fallback={null}>
           <Scene onGo={onGo} active={active} setActive={setActive} autoRotate={!reduced} touch={narrow} follow={follow} passing={passing} onPassing={setPassing} />

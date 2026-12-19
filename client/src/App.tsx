@@ -16,6 +16,7 @@ const SmartPage = lazy(() => import("./pages/SmartPage"));
 const Finance = lazy(() => import("./pages/Finance"));
 const FinanceCheck = lazy(() => import("./pages/FinanceCheck"));
 const MyFinance = lazy(() => import("./pages/MyFinance"));
+const CityView = lazy(() => import("./pages/CityView"));
 const BecomeADealer = lazy(() => import("./pages/BecomeADealer"));
 const DealerProfile = lazy(() => import("./pages/DealerProfile"));
 const DealerOnboarding = lazy(() => import("./pages/DealerOnboarding"));
@@ -109,6 +110,7 @@ function Router() {
         <Route path="/finance" component={Finance} />
         <Route path="/finance-check" component={FinanceCheck} />
         <Route path="/my-finance" component={MyFinance} />
+        <Route path="/city" component={CityView} />
         <Route path="/dealers/:id" component={DealerProfile} />
         <Route path="/dealer/dashboard">
           <DealerAuthGuard>
