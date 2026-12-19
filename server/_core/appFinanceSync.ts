@@ -68,3 +68,9 @@ export function pushToApp(user: WebUser, patch: { check?: unknown; applicant?: u
   pulled.delete(user.id);
   void call("put", user, patch);
 }
+
+/** As pushToApp, but waits: true once the app's copy has it. */
+export async function pushToAppNow(user: WebUser, patch: { check?: unknown; applicant?: unknown; budget?: unknown; application?: unknown }) {
+  pulled.delete(user.id);
+  return !!(await call("put", user, patch));
+}

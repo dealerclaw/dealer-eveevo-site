@@ -5,7 +5,7 @@ import { lookupAddressByPostcode } from "./_core/addressLookup";
 import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusNumber, TYPICAL_APR, maxLoan, cardMonthly, getDecision, type Light } from "./_core/evolutionFunding";
 import { TRPCError } from "@trpc/server";
 import { dialFromOutcome, bandFromDial } from "./_core/evolutionFunding";
-import { appSyncEnabled, appProfile, pushToApp, appLinkStatus, appLinkCode, appUnlink } from "./_core/appFinanceSync";
+import { appSyncEnabled, appProfile, pushToApp, pushToAppNow, appLinkStatus, appLinkCode, appUnlink } from "./_core/appFinanceSync";
 
 /** The user's latest free Finance Check that came back with a result: saved on their account. */
 /** The buyer's own APR: from their newest record that has one (a check, or an application sent at their rate). */
@@ -71,6 +71,60 @@ async function importFromApp(user: { id: number; email?: string | null; loginMet
   }
 }
 
+const exported = new Map<number, number>();
+/**
+ * Brings the linked app up to date with this website: the Finance Check, the buyer's details,
+ * the budget and every application sent from here. The website only sends each as it happens,
+ * so anything done before the accounts were linked (or a send that failed) would otherwise
+ * never reach the app. At most every five minutes per buyer unless forced.
+ */
+export async function exportToApp(user: { id: number; email?: string | null; loginMethod?: string | null; emailVerified?: boolean | null }, force = false) {
+  if (!appSyncEnabled()) return;
+  const last = exported.get(user.id);
+  if (!force && last && Date.now() - last < 5 * 60e3) return;
+  exported.set(user.id, Date.now());
+  const p = await appProfile(user, true);
+  if (!p) return; // not linked
+  const rows = await db.getUserFinanceApplications(user.id);
+  const local = await latestCheck(user.id);
+  if (local) {
+    const r = local.responseData as any;
+    const a = local.applicantData as any;
+    const quoteId = Number(r.applicationReference);
+    const at = checkedAt(local);
+    const patch: Record<string, unknown> = {};
+    if (quoteId > 0 && (!p.check || (p.check.quoteId !== quoteId && p.check.checkedAt < at))) {
+      patch.check = {
+        quoteId, outcome: r.outcome, apr: Number(r.apr) > 0 ? Number(r.apr) : ownApr(rows), creditScore: r.creditScore,
+        band: r.band, applicationUrl: r.applicationUrl, checkedAt: at,
+      };
+    }
+    // The app's copy is missing or incomplete (no date of birth, address or employer): send ours.
+    const ap = p.applicant as any;
+    if (a && (!ap || !ap.dateOfBirth || !ap.postcode || !ap.employerName)) {
+      const parts = addressParts(a);
+      patch.applicant = { ...a, houseNameNumber: a.houseNameNumber || parts.no, street: a.street || parts.street, town: a.town || parts.town };
+    }
+    if (!p.budget && r.budget) patch.budget = r.budget;
+    if (Object.keys(patch).length) await pushToAppNow(user, patch);
+  }
+  const have = new Set(p.applications.map(x => x.applicationId));
+  for (const row of rows) {
+    const pr = (row.responseData as any)?.proposal;
+    const id = Number(pr?.applicationId);
+    if (!(id > 0) || have.has(id)) continue;
+    const car = row.carId ? await db.getCarById(row.carId) : null;
+    await pushToAppNow(user, {
+      application: {
+        applicationId: id, car: car ? [car.year, car.make, car.model].filter(Boolean).join(" ") : "Car",
+        carRef: row.carId ? `https://dealer.eveevo.co.uk/cars/${row.carId}` : "", product: String(pr.product || ""),
+        monthly: Number(pr.monthly) || null, borrowed: Number(row.loanAmount) || null, apr: Number(pr.apr) || null,
+        at: new Date(row.createdAt).toISOString(),
+      },
+    });
+  }
+}
+
 type Budget = { monthly: number; deposit: number; term: 24 | 36 | 48 | 60 };
 const DEFAULT_BUDGET: Budget = { monthly: 300, deposit: 0, term: 48 }; // the app's starting budget
 function budgetOf(row: { responseData: unknown } | null): Budget & { set: boolean } {
@@ -131,6 +185,7 @@ export const financeRouter = router({
   myFinanceCheck: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.user) return null;
     await importFromApp(ctx.user).catch(e => console.error("Import app finance check:", e));
+    void exportToApp(ctx.user).catch(e => console.error("Export finance to app:", e));
     const row = await latestCheck(ctx.user.id);
     if (!row) return null;
     const r = row.responseData as any;
@@ -209,6 +264,7 @@ export const financeRouter = router({
 
   // Cars applied for (here and in the linked app), with Evolution's current status: the finance dashboard
   myApplications: protectedProcedure.query(async ({ ctx }) => {
+    void exportToApp(ctx.user).catch(e => console.error("Export finance to app:", e));
     const rows = (await db.getUserFinanceApplications(ctx.user.id)).filter(x => (x.responseData as any)?.proposal?.applicationId);
     const list: {
       applicationId: number; carId: number | null; car: string; image: string | null; product: string; monthly: number | null;
