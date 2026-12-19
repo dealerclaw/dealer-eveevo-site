@@ -179,7 +179,7 @@ export function RebeccaViewCard({ review, onOpen }: { review: Record<string, any
   return (
     <div className="rounded-2xl bg-[#fafafa] p-5 ring-1 ring-black/5">
       <button onClick={onOpen} className="flex w-full items-center gap-4 text-left">
-        <img src="/app/rebecca-icon.webp" alt="" className="h-16 w-16 rounded-xl bg-[#9bcb90] object-cover" />
+        <img src="/app/rebecca-avatar.webp" alt="" className="h-16 w-16 rounded-xl bg-[#4fc0b4] object-cover" />
         <span className="flex-1">
           <span className="block text-2xl font-medium text-[#12130e]">Rebecca's View</span>
           <span className="block text-[#30302e]">Your personal lifestyle assessment</span>
@@ -331,7 +331,7 @@ export function ActionBar({ phone, whatsapp, viewingHref, rebeccaHref, onRebecca
         ) : (
           <a href={viewingHref} className={`${btn} flex-1 text-lg font-semibold`}>Book a viewing</a>
         )}
-        <a href={rebeccaHref} onClick={onRebecca ? (e) => { e.preventDefault(); onRebecca(); } : undefined} aria-label="Ask Rebecca" className={`${btn} w-14 shrink-0 overflow-hidden p-0`}><img src="/app/rebecca-icon.webp" alt="" className="h-full w-full object-cover" /></a>
+        <a href={rebeccaHref} onClick={onRebecca ? (e) => { e.preventDefault(); onRebecca(); } : undefined} aria-label="Ask Rebecca" className={`${btn} relative w-14 shrink-0 overflow-hidden bg-[#4fc0b4] p-0`}><img src="/app/rebecca-avatar.webp" alt="" className="h-full w-full object-cover" /><span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[9px] font-semibold leading-tight text-white">Ask Rebecca</span></a>
       </div>
     </div>
   );
