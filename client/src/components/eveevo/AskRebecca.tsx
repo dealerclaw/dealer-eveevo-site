@@ -57,7 +57,7 @@ export function AskRebecca({ open, onClose, firebaseId, carName }: { open: boole
             <header className="relative overflow-hidden bg-gradient-to-r from-[#4fc0b4] to-[#2a9d8f] p-4 text-white">
               <div className="flex items-center gap-3">
                 <span className="relative">
-                  <img src="/app/rebecca-icon.webp" alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-white/70" />
+                  <img src="/app/rebecca-avatar.webp" alt="" className="h-14 w-14 rounded-full object-cover ring-2 ring-white/70" />
                   <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-[#9bcb90] ring-2 ring-white" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export function AskRebecca({ open, onClose, firebaseId, carName }: { open: boole
 
             <div className="flex-1 space-y-3 overflow-y-auto bg-[#f9f9f9] p-4">
               <div className="flex gap-2">
-                <img src="/app/rebecca-icon.webp" alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                <img src="/app/rebecca-avatar.webp" alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
                 <div className="rounded-2xl rounded-tl-sm bg-white p-3 text-[#12130e] shadow-sm">
                   Hi! I'm Rebecca. I've read everything about this {carName}. Choose one of the questions or ask your own.
                 </div>
@@ -86,7 +86,7 @@ export function AskRebecca({ open, onClose, firebaseId, carName }: { open: boole
                 <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-[#9bcb90] p-3 text-[#12130e]">{m.text}</motion.div>
               ) : (
                 <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="group flex gap-2">
-                  <img src="/app/rebecca-icon.webp" alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                  <img src="/app/rebecca-avatar.webp" alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
                   <div className="relative max-w-[85%] whitespace-pre-line rounded-2xl rounded-tl-sm bg-white p-3 text-[#12130e] shadow-sm">
                     <Rich text={m.text} />
                     <button onClick={() => { navigator.clipboard.writeText(m.text); toast.success("Copied"); }} aria-label="Copy" className="absolute -right-8 top-1 text-[#b4b4b4] opacity-0 transition group-hover:opacity-100"><Copy className="h-4 w-4" /></button>
@@ -95,7 +95,7 @@ export function AskRebecca({ open, onClose, firebaseId, carName }: { open: boole
               ))}
               {ask.isPending && (
                 <div className="flex items-center gap-2 text-sm text-[#6b6b68]">
-                  <img src="/app/rebecca-icon.webp" alt="" className="h-8 w-8 rounded-full object-cover" />
+                  <img src="/app/rebecca-avatar.webp" alt="" className="h-8 w-8 rounded-full object-cover" />
                   <span className="flex gap-1 rounded-2xl bg-white px-3 py-3 shadow-sm">
                     {[0, 1, 2].map((d) => <motion.span key={d} className="h-2 w-2 rounded-full bg-[#2a9d8f]" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: d * 0.15 }} />)}
                   </span>
