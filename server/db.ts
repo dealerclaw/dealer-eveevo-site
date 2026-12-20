@@ -1,4 +1,4 @@
-import { eq, and, gte, lte, gt, lt, like, inArray, desc, sql, ne, or, isNotNull } from "drizzle-orm";
+import { eq, and, gte, lte, gt, lt, like, inArray, desc, asc, sql, ne, or, isNotNull, count, type SQL } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { 
   InsertUser, 
@@ -200,7 +200,11 @@ export async function getUserById(id: number) {
 }
 
 // Car queries
-export async function getCars(filters?: {
+export const CAR_SORTS = ["newest", "price-low", "price-high", "mileage-low", "range-high"] as const;
+export type CarSort = (typeof CAR_SORTS)[number];
+export const DRIVETRAIN_TYPES = ["BEV", "PHEV", "HEV", "MHEV"] as const;
+
+export type CarListFilters = {
   make?: string;
   model?: string;
   minPrice?: number;
@@ -217,15 +221,29 @@ export async function getCars(filters?: {
   fuelType?: string;
   bodyType?: string;
   transmission?: string;
+  /** Free text: every word must appear in the make, model, body type or fuel type. */
+  search?: string;
+  /** Any of these drivetrains (EV database). Cars with no EV-database match count by fuel type. */
+  drivetrainTypes?: string[];
+  /** Only cars with a Rebecca review. */
+  reviewedOnly?: boolean;
+  sort?: CarSort;
   limit?: number;
   offset?: number;
-}) {
-  const db = await getDb();
-  if (!db) return [];
+};
 
-  let query = db.select().from(cars).where(eq(cars.isAvailable, true));
-  
-  const conditions = [eq(cars.isAvailable, true)];
+/** LIKE pattern for user text, with LIKE's own wildcards escaped. */
+export function likeText(term: string) {
+  return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
+/**
+ * WHERE conditions for the public car lists (browse page, home, dealer pages).
+ * Shared by getCars and countCars so a page and its total always agree.
+ * Uses evVehicles for drivetrain: queries must left join it.
+ */
+export function carListConditions(filters?: CarListFilters): SQL[] {
+  const conditions: SQL[] = [eq(cars.isAvailable, true)];
   
   if (filters?.make) {
     conditions.push(eq(cars.make, filters.make));
@@ -286,6 +304,69 @@ export async function getCars(filters?: {
   if (filters?.transmission) {
     conditions.push(like(cars.transmission, `%${filters.transmission}%`));
   }
+  if (filters?.search?.trim()) {
+    const haystack = sql`CONCAT_WS(' ', ${cars.make}, ${cars.model}, ${cars.bodyType}, ${cars.fuelType})`;
+    for (const term of filters.search.trim().split(/\s+/).slice(0, 6)) {
+      conditions.push(sql`${haystack} LIKE ${likeText(term)}`);
+    }
+  }
+  const drivetrains = (filters?.drivetrainTypes ?? []).filter((d) => (DRIVETRAIN_TYPES as readonly string[]).includes(d));
+  if (drivetrains.length) {
+    // Most cars come from the app with no EV-database match (all hybrids, some EVs):
+    // count those by their fuel type so ticking a drivetrain doesn't hide them.
+    const byFuel: SQL[] = [];
+    if (drivetrains.includes("BEV")) byFuel.push(eq(cars.fuelType, "Electric"));
+    if (drivetrains.some((d) => d !== "BEV")) byFuel.push(like(cars.fuelType, "%Hybrid%"));
+    const matched = inArray(evVehicles.drivetrainType, drivetrains);
+    conditions.push(byFuel.length ? or(matched, and(sql`${evVehicles.drivetrainType} IS NULL`, or(...byFuel)))! : matched);
+  }
+  if (filters?.reviewedOnly) {
+    conditions.push(sql`${cars.rebeccaReview} IS NOT NULL AND ${cars.rebeccaReview} <> ''`);
+  }
+  return conditions;
+}
+
+/** ORDER BY for a sort; cars missing the sorted figure go last; id breaks ties so pages don't overlap. */
+export function carListOrder(sort?: CarSort): SQL[] {
+  const rangeOf = sql`COALESCE(${cars.realRange}, ${cars.range})`;
+  switch (sort) {
+    case "price-low": return [sql`${cars.price} IS NULL`, asc(cars.price), desc(cars.id)];
+    case "price-high": return [sql`${cars.price} IS NULL`, desc(cars.price), desc(cars.id)];
+    case "mileage-low": return [sql`${cars.mileage} IS NULL`, asc(cars.mileage), desc(cars.id)];
+    case "range-high": return [sql`${rangeOf} IS NULL`, sql`${rangeOf} DESC`, desc(cars.id)];
+    default: return [desc(cars.createdAt), desc(cars.id)];
+  }
+}
+
+/** How many cars match, for "Showing 1–24 of N" and the page count. */
+export async function countCars(filters?: CarListFilters): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const [row] = await db
+    .select({ n: count() })
+    .from(cars)
+    .leftJoin(evVehicles, eq(cars.evdbVehicleId, evVehicles.id))
+    .where(and(...carListConditions(filters)));
+  return Number(row?.n ?? 0);
+}
+
+/** Every make among the publicly listed cars, with how many each has. */
+export async function getListedMakes(): Promise<{ make: string; count: number }[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db
+    .select({ make: cars.make, n: count() })
+    .from(cars)
+    .where(and(...carListConditions()))
+    .groupBy(cars.make)
+    .orderBy(asc(cars.make));
+  return rows.filter((r) => r.make).map((r) => ({ make: r.make, count: Number(r.n) }));
+}
+
+export async function getCars(filters?: CarListFilters) {
+  const db = await getDb();
+  if (!db) return [];
+  const conditions = carListConditions(filters);
 
   const result = await db
     .select({
@@ -344,7 +425,7 @@ export async function getCars(filters?: {
     .leftJoin(dealers, eq(cars.dealerId, dealers.id))
     .leftJoin(evVehicles, eq(cars.evdbVehicleId, evVehicles.id))
     .where(and(...conditions))
-    .orderBy(desc(cars.createdAt))
+    .orderBy(...carListOrder(filters?.sort))
     .limit(filters?.limit ?? 50)
     .offset(filters?.offset ?? 0);
 

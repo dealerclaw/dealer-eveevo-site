@@ -23,6 +23,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { trpc } from "@/lib/trpc";
+import { keepPreviousData } from "@tanstack/react-query";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Battery, Car, Heart, Search, Zap, Save, Bookmark, GitCompare, X, CalendarPlus, Images, Store, SlidersHorizontal } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -165,8 +166,16 @@ export default function Browse() {
   // Fetch dealers for filter
   const { data: dealersList } = trpc.dealers.listForFilter.useQuery();
 
-  // Fetch cars with filters
-  const { data: carsData, isLoading } = trpc.cars.list.useQuery({
+  // Search text goes to the server a moment after typing stops.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(searchTerm.trim()), 300);
+    return () => clearTimeout(t);
+  }, [searchTerm]);
+
+  // The server filters, sorts and pages every listed car; this page fetches
+  // one page of itemsPerPage at a time plus the total that matches.
+  const { data: carsData, isLoading, isFetching } = trpc.cars.list.useQuery({
     make: selectedMake && selectedMake !== 'all_makes' ? selectedMake : undefined,
     model: selectedModel || undefined,
     dealerId: selectedDealer && selectedDealer !== 'all_dealers' ? parseInt(selectedDealer) : undefined,
@@ -177,90 +186,21 @@ export default function Browse() {
     minMileage: mileageFilter[0] > 0 ? mileageFilter[0] : undefined,
     maxMileage: mileageFilter[1] < 100000 ? mileageFilter[1] : undefined,
     condition: condition === "all" ? undefined : condition,
-    limit: 1000,
-  });
-  const cars = carsData?.cars ?? [];
+    search: debouncedSearch || undefined,
+    drivetrainTypes: drivetrainFilter.length ? (drivetrainFilter as ("BEV" | "PHEV" | "HEV" | "MHEV")[]) : undefined,
+    reviewedOnly: rebeccaReviewedOnly || undefined,
+    sort: sortBy as "newest" | "price-low" | "price-high" | "mileage-low" | "range-high",
+    withTotal: true,
+    limit: itemsPerPage,
+    offset: (currentPage - 1) * itemsPerPage,
+  }, { placeholderData: keepPreviousData });
+  const pageCars = carsData?.cars ?? [];
+  const totalCars = carsData?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCars / itemsPerPage));
 
-  // Get unique makes from cars
-  const makes = useMemo(() => {
-    if (!cars) return [];
-    const uniqueMakes = new Set(cars.map((car: any) => car.make));
-    return Array.from(uniqueMakes).sort();
-  }, [cars]);
-
-  // Filter cars by search term
-  const filteredCars = useMemo(() => {
-    if (!cars) return [];
-    let result = cars;
-    
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
-      result = result.filter(car => 
-        car.make.toLowerCase().includes(term) ||
-        car.model.toLowerCase().includes(term) ||
-        car.description?.toLowerCase().includes(term)
-      );
-    }
-
-    if (drivetrainFilter.length > 0) {
-      result = result.filter(car => car.drivetrainType && drivetrainFilter.includes(car.drivetrainType));
-    }
-
-    if (rebeccaReviewedOnly) {
-      result = result.filter(car => !!car.rebeccaReview);
-    }
-    
-    return result;
-  }, [cars, searchTerm, drivetrainFilter, rebeccaReviewedOnly]);
-
-  // Sort cars
-  const sortedCars = useMemo(() => {
-    if (!filteredCars) return [];
-    const sorted = [...filteredCars];
-    
-    switch (sortBy) {
-      case 'price-low':
-        return sorted.sort((a, b) => {
-          const priceA = a.price ? parseFloat(a.price) : Infinity;
-          const priceB = b.price ? parseFloat(b.price) : Infinity;
-          return priceA - priceB;
-        });
-      case 'price-high':
-        return sorted.sort((a, b) => {
-          const priceA = a.price ? parseFloat(a.price) : -Infinity;
-          const priceB = b.price ? parseFloat(b.price) : -Infinity;
-          return priceB - priceA;
-        });
-      case 'mileage-low':
-        return sorted.sort((a, b) => {
-          const mileageA = a.mileage || Infinity;
-          const mileageB = b.mileage || Infinity;
-          return mileageA - mileageB;
-        });
-      case 'range-high':
-        return sorted.sort((a, b) => {
-          const rangeA = a.realRange || a.range || -Infinity;
-          const rangeB = b.realRange || b.range || -Infinity;
-          return rangeB - rangeA;
-        });
-      case 'newest':
-      default:
-        return sorted.sort((a, b) => {
-          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return dateB - dateA;
-        });
-    }
-  }, [filteredCars, sortBy]);
-
-  // Pagination logic
-  const totalPages = Math.ceil((sortedCars?.length || 0) / itemsPerPage);
-  const paginatedCars = useMemo(() => {
-    if (!sortedCars) return [];
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const endIndex = startIndex + itemsPerPage;
-    return sortedCars.slice(startIndex, endIndex);
-  }, [sortedCars, currentPage, itemsPerPage]);
+  // Every make on sale, not only those on the current page.
+  const { data: makesList } = trpc.cars.makes.useQuery();
+  const makes = useMemo(() => (makesList ?? []).map((m) => m.make), [makesList]);
 
   // Save search handler
   const handleSaveSearch = () => {
@@ -310,10 +250,15 @@ export default function Browse() {
   // Mobile filter panel toggle
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when filters or the sort change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedMake, selectedModel, priceRange, rangeFilter, condition, searchTerm, drivetrainFilter, rebeccaReviewedOnly]);
+  }, [selectedMake, selectedModel, selectedDealer, priceRange, rangeFilter, mileageFilter, condition, debouncedSearch, drivetrainFilter, rebeccaReviewedOnly, sortBy]);
+
+  // Back to the top of the results when the page changes
+  useEffect(() => {
+    if (currentPage > 1) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [currentPage]);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -616,11 +561,11 @@ export default function Browse() {
                     </Card>
                   ))}
                 </div>
-              ) : filteredCars && filteredCars.length > 0 ? (
+              ) : pageCars.length > 0 ? (
                 <>
                   <div className="mb-4 flex items-center justify-between flex-wrap gap-4">
                     <div className="text-sm text-muted-foreground">
-                      Showing {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, sortedCars.length)} of {sortedCars.length} vehicles
+                      Showing {((currentPage - 1) * itemsPerPage) + 1}-{Math.min(currentPage * itemsPerPage, totalCars)} of {totalCars.toLocaleString("en-GB")} vehicles
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
@@ -639,12 +584,12 @@ export default function Browse() {
                         </Select>
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        Page {currentPage} of {totalPages}
+                        Page {currentPage.toLocaleString("en-GB")} of {totalPages.toLocaleString("en-GB")}
                       </div>
                     </div>
                   </div>
-                  <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">
-                    {paginatedCars.map((car) => (
+                  <div className={`grid md:grid-cols-2 xl:grid-cols-3 gap-6 transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+                    {pageCars.map((car) => (
                       <AppCarCard key={car.id} car={car} />
                     ))}
                   </div>

@@ -139,13 +139,27 @@ export const appRouter = router({
         fuelType: z.string().optional(),
         bodyType: z.string().optional(),
         transmission: z.string().optional(),
+        search: z.string().max(100).optional(),
+        drivetrainTypes: z.array(z.enum(db.DRIVETRAIN_TYPES)).max(4).optional(),
+        reviewedOnly: z.boolean().optional(),
+        sort: z.enum(db.CAR_SORTS).optional(),
+        /** Count every matching car (one extra query); otherwise total is this page's length. */
+        withTotal: z.boolean().optional(),
         limit: z.number().optional(),
         offset: z.number().optional(),
       }).optional())
       .query(async ({ input }) => {
-        const cars = await db.getCars(input);
-        return { cars, total: cars.length };
+        const { withTotal, ...filters } = input ?? {};
+        const [cars, total] = await Promise.all([
+          db.getCars(filters),
+          withTotal ? db.countCars(filters) : Promise.resolve(null),
+        ]);
+        return { cars, total: total ?? cars.length };
       }),
+
+    /** Every make on sale, for the browse page's make list (not just the makes on one page). */
+    makes: publicProcedure
+      .query(async () => db.getListedMakes()),
 
     getById: publicProcedure
       .input(z.object({ id: z.number() }))
