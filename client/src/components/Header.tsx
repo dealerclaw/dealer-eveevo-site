@@ -1,7 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { FinanceLightButton } from "@/components/eveevo/FinanceLight";
+import { PreApprovalPill, useFinanceHref } from "@/components/eveevo/FinanceLight";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -25,6 +25,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 export default function Header() {
   const { user, isAuthenticated, logout } = useAuth();
   const [, navigate] = useLocation();
+  const financeHref = useFinanceHref();
 
   const handleLogout = () => {
     logout();
@@ -72,7 +73,7 @@ export default function Header() {
 
               <NavigationMenuItem>
                 <NavigationMenuLink asChild>
-                  <Link href="/finance" className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
+                  <Link href={financeHref} className="inline-flex h-10 w-max items-center justify-center rounded-md bg-transparent px-4 py-2 text-[15px] font-normal text-white/75 transition-colors hover:text-white focus:text-white focus:outline-none">
                     Finance
                   </Link>
                 </NavigationMenuLink>
@@ -93,7 +94,7 @@ export default function Header() {
         <div className="flex items-center space-x-4">
           {isAuthenticated ? (
             <>
-              <FinanceLightButton />
+              <PreApprovalPill className="px-2.5 text-xs sm:px-3 sm:text-sm" />
               <Button variant="ghost" size="icon" asChild className="hidden md:inline-flex text-white/75 hover:bg-white/10 hover:text-white">
                 <Link href="/favorites">
                   <Heart className="h-5 w-5" />
@@ -162,17 +163,18 @@ export default function Header() {
               </DropdownMenu>
             </>
           ) : (
+            <>
+            <PreApprovalPill className="px-2.5 text-xs md:hidden" />
             <div className="hidden md:flex items-center gap-2">
               <Button variant="ghost" asChild className="text-white/75 hover:bg-white/10 hover:text-white">
                 <Link href="/sign-in">Sign In</Link>
               </Button>
-              <Link href="/finance-check" className="hidden lg:inline-flex rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-2 text-sm font-semibold text-white shadow-md transition-transform hover:-translate-y-0.5">
-                Free Finance Check
-              </Link>
+              <PreApprovalPill className="hidden lg:inline-flex" />
               <Button asChild className="rounded-xl bg-[#9bcb90] text-[#12130e] hover:bg-[#b4dca9]">
                 <Link href="/sign-up">Sign Up</Link>
               </Button>
             </div>
+            </>
           )}
 
           {/* Mobile menu */}
@@ -184,6 +186,7 @@ export default function Header() {
             </SheetTrigger>
               <SheetContent side="right">
               <nav className="flex flex-col space-y-4 mt-8">
+                <PreApprovalPill className="self-start text-base" />
                 <Link href="/browse" className="text-lg font-medium hover:text-primary">
                   Electric Cars
                 </Link>
@@ -196,7 +199,7 @@ export default function Header() {
                 <Link href="/for-dealers" className="text-lg font-medium hover:text-primary">
                   For Dealers
                 </Link>
-                <Link href="/finance" className="text-lg font-medium hover:text-primary">
+                <Link href={financeHref} className="text-lg font-medium hover:text-primary">
                   Finance
                 </Link>
                 <Link href="/compare" className="text-lg font-medium hover:text-primary">

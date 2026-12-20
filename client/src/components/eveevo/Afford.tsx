@@ -1,5 +1,5 @@
 /**
- * "What you can afford": after the free Finance Check, the buyer sets what they want to pay a
+ * "What you can afford": after pre-approval, the buyer sets what they want to pay a
  * month (saved on their account) and sees the most they can spend, as the app's budget search
  * works it out (deposit + what that monthly repays at their own APR over the term).
  */
@@ -52,11 +52,11 @@ export function AffordCard({ compact = false }: { compact?: boolean }) {
         <div className="flex items-center gap-3">
           <Wallet className="h-8 w-8 shrink-0 text-[#5c927a]" />
           <div>
-            <p className="font-semibold text-[#12130e]">See what you can afford</p>
-            <p className="text-sm text-[#30302e]">Do the Free Finance Check once: we'll show monthly prices at your own rate on every car.</p>
+            <p className="font-semibold text-[#12130e]">Get car finance pre-approval in minutes</p>
+            <p className="text-sm text-[#30302e]">Do it once: every car shows your monthly price at your own rate, and you apply in one click.</p>
           </div>
         </div>
-        <Link href="/finance-check" className="shrink-0 rounded-full bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-5 py-2.5 text-sm font-semibold text-white">Free Finance Check</Link>
+        <Link href="/finance-check" className="shrink-0 rounded-full bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-5 py-2.5 text-sm font-semibold text-white">Get pre-approved</Link>
         <div className="w-full border-t border-black/5 pt-3"><LinkApp /></div>
       </div>
     );
@@ -108,7 +108,7 @@ export function AffordCard({ compact = false }: { compact?: boolean }) {
       </div>
       <div className="mt-5 border-t border-white/10 pt-4"><LinkApp dark /></div>
       <p className="mt-4 text-xs text-white/60">
-        An estimate on hire purchase at your rate from the Free Finance Check. PCP usually costs less a month for the same car. Finance is subject to status.
+        An estimate on hire purchase at your rate from your pre-approval. PCP usually costs less a month for the same car. Finance is subject to status.
       </p>
     </div>
   );

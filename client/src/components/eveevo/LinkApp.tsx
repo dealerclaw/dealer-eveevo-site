@@ -1,5 +1,5 @@
 /**
- * "Link the EVEEVO app": one Finance Check for the app and the website. Shows a 6-digit code to
+ * "Link the EVEEVO app": one pre-approval for the app and the website. Shows a 6-digit code to
  * type into the app (Finance → Link website); same-Google-account users are linked already.
  */
 import { useEffect, useState } from "react";
@@ -30,7 +30,7 @@ export function LinkApp({ dark = false }: { dark?: boolean }) {
     return (
       <p className={`flex items-center gap-2 text-sm ${muted}`}>
         <CheckCircle2 className={`h-4 w-4 ${dark ? "text-[#9bcb90]" : "text-[#5c927a]"}`} />
-        Linked with the EVEEVO app: your Finance Check, budget and applications are the same on both.
+        Linked with the EVEEVO app: your pre-approval, budget and applications are the same on both.
       </p>
     );
   }
@@ -47,7 +47,7 @@ export function LinkApp({ dark = false }: { dark?: boolean }) {
   }
   return (
     <div className={`flex flex-wrap items-center justify-between gap-3 text-sm ${muted}`}>
-      <span className="flex items-center gap-2"><Smartphone className="h-4 w-4" /> Use the EVEEVO app too? Link it once and your Finance Check moves between them.</span>
+      <span className="flex items-center gap-2"><Smartphone className="h-4 w-4" /> Use the EVEEVO app too? Link it once and your pre-approval moves between them.</span>
       <button
         type="button"
         onClick={() => make.mutate()}

@@ -1,7 +1,7 @@
 /**
  * Car page — the EVEEVO app's car details screen, for the web.
  * Order and content follow lib/features/car_section/.../car_details_screen.dart:
- * gallery → name + headline → Rebecca's View → Free Finance Check → spec tiles
+ * gallery → name + headline → Rebecca's View → finance calculator → spec tiles
  * → Real Range → Fuel cost per mile → Features → Car specifications → Top buying
  * questions → dealer → call / chat / Book a viewing / Rebecca.
  */
@@ -16,7 +16,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { AskRebecca } from "@/components/eveevo/AskRebecca";
 import { MonthlyPrice, FinanceButtons } from "@/components/eveevo/MonthlyPrice";
-import { FinanceBanner, Reveal, SmartRail, RepresentativeExample, AppStoreBadge } from "@/components/eveevo/AppUI";
+import { Reveal, SmartRail, RepresentativeExample, AppStoreBadge } from "@/components/eveevo/AppUI";
 import {
   useAppCar, useEvReference, cleanHeadline, parseReview, SpecTiles, RealRangeBars, FuelCostBars,
   RebeccaViewCard, RebeccaReview, Accordion, KeyFeatures, TopBuyingQuestions, Rich, ActionBar,
@@ -201,8 +201,6 @@ export default function CarDetail() {
 
                 {review && <Reveal><RebeccaViewCard review={review} onOpen={() => setShowReview(true)} /></Reveal>}
 
-                <Reveal><FinanceBanner carId={car.id} /></Reveal>
-
                 {Number(car.price) >= 1000 && (
                   <Section id="vehicle-finance" title="Finance Calculator" action={<span className="hidden text-sm text-[#b4b4b4] sm:inline">HP and PCP from Evolution Funding</span>}>
                     <MonthlyPrice carId={car.id} price={Number(car.price)} />
@@ -292,11 +290,10 @@ export default function CarDetail() {
                   </div>
                   <ul className="mt-5 space-y-1.5 text-sm text-[#30302e]">
                     <li>✓ Free for buyers</li>
-                    <li>✓ See your credit score and what you can afford</li>
+                    <li>✓ Car finance pre-approval in minutes, then one click to apply</li>
                     <li>✓ The car stays on sale until you buy it</li>
                   </ul>
                 </div>
-                <FinanceBanner carId={car.id} compact />
                 <div className="rounded-3xl bg-gradient-to-br from-[#9bcb90] to-[#5c927a] p-6 text-white">
                   <p className="text-lg font-semibold">Take this car with you</p>
                   <p className="mb-4 text-sm text-white/90">Save it in the EVEEVO app and chat with Rebecca on the go.</p>
