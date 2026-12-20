@@ -196,9 +196,36 @@ export async function upsertDealerClawCar(input: DealerClawCarInput) {
 
   const mainImage = normalisedPhotoUrls[0] || null;
 
-  // Auto-link to EVEEVO dealer account if dealerClawDealerId matches
+  // Link the car to an EVEEVO dealer record by dealerClawDealerId so the car
+  // page can show who is selling it. DealerClaw dealers (e.g. Euronet, Dream
+  // Motors) aren't EVEEVO-registered, so if no record exists we create a
+  // lightweight one from the dealer name/contact/address the push already
+  // sends (previously those fields arrived but were dropped, leaving the car
+  // with dealerId null and no seller shown).
   let linkedDealerId: number | null = null;
   if (input.dealerClawDealerId) {
+    const addr = input.dealerAddress?.trim() || null;
+    // Best-effort UK postcode + town from the single address string.
+    const postcode = addr?.match(/\b([A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2})\b/i)?.[1]?.toUpperCase().slice(0, 20) ?? null;
+    let city: string | null = null;
+    if (addr) {
+      const parts = addr.split(",").map((p) => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const last = parts[parts.length - 1];
+        const townPart = postcode && last.toUpperCase().includes(postcode) ? parts[parts.length - 2] : last;
+        city = townPart ? townPart.replace(postcode ?? "", "").trim().slice(0, 100) || null : null;
+      }
+    }
+    const phone = input.dealerPhone && input.dealerPhone.length <= 20 ? input.dealerPhone : null;
+    const dealerFields = {
+      name: input.dealerName,
+      ...(addr ? { address: addr } : {}),
+      ...(city ? { city } : {}),
+      ...(postcode ? { postcode } : {}),
+      ...(phone ? { phone } : {}),
+      ...(input.dealerEmail ? { email: input.dealerEmail.slice(0, 320) } : {}),
+    };
+
     const matchedDealer = await db
       .select({ id: dealers.id })
       .from(dealers)
@@ -206,7 +233,16 @@ export async function upsertDealerClawCar(input: DealerClawCarInput) {
       .limit(1);
     if (matchedDealer.length > 0) {
       linkedDealerId = matchedDealer[0].id;
-      console.log(`[DealerClaw] Linked to EVEEVO dealer ID ${linkedDealerId} (DealerClaw dealer ${input.dealerClawDealerId})`);
+      // Keep the linked dealer's name/contact/location fresh on every push.
+      await db.update(dealers).set({ ...dealerFields, updatedAt: new Date() }).where(eq(dealers.id, linkedDealerId));
+      console.log(`[DealerClaw] Linked + refreshed EVEEVO dealer ID ${linkedDealerId} (DealerClaw dealer ${input.dealerClawDealerId})`);
+    } else {
+      const dealerResult = await db.insert(dealers).values({
+        ...dealerFields,
+        dealerClawDealerId: input.dealerClawDealerId,
+      });
+      linkedDealerId = Number((dealerResult as any).insertId ?? (dealerResult as any)[0]?.insertId) || null;
+      console.log(`[DealerClaw] Created EVEEVO dealer ID ${linkedDealerId} (${input.dealerName}) for DealerClaw dealer ${input.dealerClawDealerId}`);
     }
   }
 
