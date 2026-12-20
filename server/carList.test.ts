@@ -74,6 +74,19 @@ describe("carListConditions", () => {
     expect(params).toEqual(expect.arrayContaining(["TESLA", "10000", "20000", "used"]));
   });
 
+  it("fuel Electric is exact, so hybrids (\"Petrol Electric Hybrid\") don't match", () => {
+    const { sql, params } = where({ fuelType: "electric" });
+    expect(sql).toContain("`cars`.`fuelType` = ?");
+    expect(params).toContain("Electric");
+  });
+
+  it("other fuels match part of the name, wildcards escaped", () => {
+    const { sql, params } = where({ fuelType: "Hybrid" });
+    expect(sql).toContain("`cars`.`fuelType` like ?");
+    expect(params).toContain("%Hybrid%");
+    expect(where({ fuelType: "50%" }).params).toContain("%50\\%%");
+  });
+
   it("no range filter by default, so hybrids (no range) are not hidden", () => {
     expect(where({}).sql).not.toContain("realRange");
   });

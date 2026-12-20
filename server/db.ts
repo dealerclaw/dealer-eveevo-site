@@ -296,7 +296,10 @@ export function carListConditions(filters?: CarListFilters): SQL[] {
     conditions.push(sql`${cars.dealerClawCarId} IS NULL`);
   }
   if (filters?.fuelType) {
-    conditions.push(like(cars.fuelType, `%${filters.fuelType}%`));
+    // "Electric" means pure electric: a part match would also catch "Petrol Electric Hybrid".
+    conditions.push(/^electric$/i.test(filters.fuelType.trim())
+      ? eq(cars.fuelType, "Electric")
+      : like(cars.fuelType, likeText(filters.fuelType.trim())));
   }
   if (filters?.bodyType) {
     conditions.push(like(cars.bodyType, `%${filters.bodyType}%`));

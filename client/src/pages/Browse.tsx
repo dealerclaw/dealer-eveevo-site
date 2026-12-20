@@ -43,6 +43,7 @@ export default function Browse() {
   const [rangeFilter, setRangeFilter] = useState([0, 400]);
   const [mileageFilter, setMileageFilter] = useState([0, 100000]);
   const [condition, setCondition] = useState<"all" | "new" | "used">("all");
+  const [fuel, setFuel] = useState<"all" | "Electric" | "Hybrid">("all");
   const [drivetrainFilter, setDrivetrainFilter] = useState<string[]>([]);
   const [rebeccaReviewedOnly, setRebeccaReviewedOnly] = useState(false);
   const [sortBy, setSortBy] = useState<string>("newest");
@@ -100,6 +101,10 @@ export default function Browse() {
       setSearchTerm(bodyType);
     }
     
+    // Fuel (the menu's "Hybrid Cars" link is /browse?fuelType=Hybrid)
+    const fuelParam = params.get('fuelType');
+    setFuel(/^hybrid$/i.test(fuelParam ?? '') ? "Hybrid" : /^electric$/i.test(fuelParam ?? '') ? "Electric" : "all");
+
     // Price range filters
     const minPrice = params.get('minPrice');
     const maxPrice = params.get('maxPrice');
@@ -186,6 +191,7 @@ export default function Browse() {
     minMileage: mileageFilter[0] > 0 ? mileageFilter[0] : undefined,
     maxMileage: mileageFilter[1] < 100000 ? mileageFilter[1] : undefined,
     condition: condition === "all" ? undefined : condition,
+    fuelType: fuel === "all" ? undefined : fuel,
     search: debouncedSearch || undefined,
     drivetrainTypes: drivetrainFilter.length ? (drivetrainFilter as ("BEV" | "PHEV" | "HEV" | "MHEV")[]) : undefined,
     reviewedOnly: rebeccaReviewedOnly || undefined,
@@ -253,7 +259,7 @@ export default function Browse() {
   // Reset to page 1 when filters or the sort change
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedMake, selectedModel, selectedDealer, priceRange, rangeFilter, mileageFilter, condition, debouncedSearch, drivetrainFilter, rebeccaReviewedOnly, sortBy]);
+  }, [selectedMake, selectedModel, selectedDealer, priceRange, rangeFilter, mileageFilter, condition, fuel, debouncedSearch, drivetrainFilter, rebeccaReviewedOnly, sortBy]);
 
   // Back to the top of the results when the page changes
   useEffect(() => {
@@ -327,6 +333,21 @@ export default function Browse() {
                         <SelectItem value="all">All</SelectItem>
                         <SelectItem value="new">New</SelectItem>
                         <SelectItem value="used">Used</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Fuel */}
+                  <div>
+                    <Label>Fuel</Label>
+                    <Select value={fuel} onValueChange={(value: any) => setFuel(value)}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Electric &amp; hybrid</SelectItem>
+                        <SelectItem value="Electric">Electric only</SelectItem>
+                        <SelectItem value="Hybrid">Hybrid only</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
