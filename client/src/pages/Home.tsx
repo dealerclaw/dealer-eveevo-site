@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
+import { ASSISTANT as A, CHATGPT_APP_URL } from "@/lib/assistant";
 import { RebeccaAsk } from "@/components/eveevo/RebeccaAsk";
 const EvCity = lazy(() => import("@/components/eveevo/EvCity"));
 import { Link, useLocation } from "wouter";
@@ -56,6 +57,12 @@ function ChatGptSection() {
           <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm text-[#c3e6b9] ring-1 ring-white/15"><Sparkles className="h-4 w-4" /> New</p>
           <h2 className="mt-4 text-4xl font-semibold leading-tight md:text-5xl">EVEEVO is in <span className="text-[#9bcb90]">ChatGPT</span></h2>
           <p className="mt-4 max-w-lg text-lg text-white/75">Add EVEEVO to your ChatGPT and ask for a car in your own words. It searches live stock from UK dealers and shows the cars right in the chat, with photos and prices.</p>
+          {CHATGPT_APP_URL ? (<>
+            <p className="mt-8 max-w-lg text-lg">Search <strong className="text-[#c3e6b9]">EVEEVO</strong> in ChatGPT's apps, or use the link below to connect. No sign-in needed.</p>
+            <a href={CHATGPT_APP_URL} target="_blank" rel="noopener" className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#9bcb90] px-6 py-3.5 text-lg font-semibold text-[#12130e] transition hover:bg-[#c3e6b9]">
+              <MessageCircle className="h-5 w-5" /> Connect EVEEVO in ChatGPT
+            </a>
+          </>) : (<>
           <ol className="mt-8 space-y-4">
             {steps.map((st, i) => (
               <li key={st.t} className="flex gap-4">
@@ -68,6 +75,7 @@ function ChatGptSection() {
             <code className="min-w-0 flex-1 truncate px-3 font-mono text-sm text-[#c3e6b9]">{MCP_URL}</code>
             <button onClick={copy} className="shrink-0 rounded-xl bg-[#9bcb90] px-4 py-2.5 font-semibold text-[#12130e] transition hover:bg-[#c3e6b9]">{copied ? "Copied!" : "Copy address"}</button>
           </div>
+          </>)}
         </Reveal>
         <Reveal delay={0.1}>
           <div className="relative mx-auto w-full max-w-md rounded-3xl bg-[#1d1e1a] p-5 shadow-2xl ring-1 ring-white/10">
@@ -129,7 +137,7 @@ export default function Home() {
                 Smart. Easy. <span className="bg-gradient-to-r from-[#c3e6b9] via-[#9bcb90] to-[#4fc0b4] bg-clip-text text-transparent">Electric.</span>
               </motion.h1>
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-4 max-w-md text-lg text-white/80">
-                Tell Rebecca, your AI car guide, what you need. Or ride along with the EVEEVO electric race car: every building it passes is part of EVEEVO.
+                {A.tell}, your Smart car guide, what you need. Or ride along with the EVEEVO electric race car to discover Car Finance, Home Chargers, Warranties and everything to complete your EV Journey.
               </motion.p>
               <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }} className="mt-7">
                 <RebeccaAsk />
@@ -167,7 +175,7 @@ export default function Home() {
               <Reveal>
                 <p className="text-lg font-medium text-white/90 md:text-xl">Welcome!</p>
                 <h2 className="mt-2 max-w-2xl text-4xl font-semibold leading-tight text-white md:text-6xl">The same journey as the EVEEVO app</h2>
-                <p className="mt-3 max-w-xl text-lg text-white/85">Find your next car, see what you can afford for free, then book a viewing or ask Rebecca.</p>
+                <p className="mt-3 max-w-xl text-lg text-white/85">Find your next car, see what you can afford for free, then book a viewing or {A.ask.replace("Ask", "ask")}.</p>
               </Reveal>
             </motion.div>
           </div>
@@ -188,7 +196,7 @@ export default function Home() {
             {[
               { icon: Zap, t: "14,000+ cars", d: "Electric, hybrid, petrol and diesel" },
               { icon: ShieldCheck, t: "Free for buyers", d: "The car stays on sale until you buy" },
-              { icon: Sparkles, t: "Rebecca, your AI guide", d: "Honest answers about every car" },
+              { icon: Sparkles, t: A.guideShort, d: "Honest answers about every car" },
             ].map(({ icon: Icon, t, d }, i) => (
               <Reveal key={t} delay={i * 0.08}>
                 <div className="flex items-center gap-3 rounded-2xl bg-[#fafafa] p-4 ring-1 ring-black/5">
@@ -256,7 +264,7 @@ export default function Home() {
           <div className="container grid items-center gap-10 md:grid-cols-2">
             <Reveal>
               <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#4fc0b4] to-[#2a9d8f] shadow-[0_30px_60px_-30px_rgba(42,157,143,.8)]">
-                <img src="/app/rebecca-driver.webp" alt="Rebecca, EVEEVO's AI car guide" className="w-full" />
+                <img src="/app/rebecca-driver.webp" alt={A.alt} className="w-full" />
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 }}
                   className="absolute right-4 top-4 max-w-[55%] rounded-2xl bg-[#9bcb90]/90 p-4 text-white backdrop-blur"
@@ -267,11 +275,11 @@ export default function Home() {
               </div>
             </Reveal>
             <Reveal delay={0.1}>
-              <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(155,203,144,.2)] px-3 py-1 text-sm font-medium text-[#5c927a]"><MessageCircle className="h-4 w-4" /> Rebecca's View</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-[rgba(155,203,144,.2)] px-3 py-1 text-sm font-medium text-[#5c927a]"><MessageCircle className="h-4 w-4" /> {A.view}</span>
               <h2 className="mt-4 text-3xl font-semibold text-[#12130e] md:text-4xl">Your personal lifestyle assessment</h2>
               <p className="mt-4 text-lg text-[#30302e]">
-                Rebecca reads every listing and tells you, in plain English, what a car is really like: real range, running costs,
-                space, and whether it suits the way you live. Ask her anything on any car page.
+                {A.readsEvery} and tells you, in plain English, what a car is really like: real range, running costs,
+                space, and whether it suits the way you live. {A.ask} anything on any car page.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 {["Performance Ready", "Long Range Explorer", "Spacious Interior", "Luxury Feel"].map((t) => (
@@ -288,7 +296,7 @@ export default function Home() {
         {/* ── Rebecca's picks: a gently scrolling strip ── */}
         {funniestPicks && funniestPicks.length > 3 && (
           <section className="overflow-hidden bg-[#fafafa] py-14">
-            <div className="container mb-6"><h2 className="text-2xl font-semibold text-[#12130e]">Rebecca's favourite picks</h2></div>
+            <div className="container mb-6"><h2 className="text-2xl font-semibold text-[#12130e]">{A.picks}</h2></div>
             <div className="eveevo-marquee flex w-max gap-5 px-5 hover:[animation-play-state:paused]">
               {[...funniestPicks, ...funniestPicks].map((car: any, i: number) => <RebeccaPickCard key={`${car.id}-${i}`} car={car} />)}
             </div>
@@ -325,7 +333,7 @@ export default function Home() {
           <div className="container grid items-center gap-8 md:grid-cols-2">
             <Reveal>
               <h2 className="text-3xl font-semibold text-white md:text-4xl">EVEEVO in your pocket</h2>
-              <p className="mt-3 max-w-md text-lg text-white/90">Save cars, get alerts and chat with Rebecca wherever you are. Same cars, same journey, on your phone.</p>
+              <p className="mt-3 max-w-md text-lg text-white/90">Save cars, get alerts and {A.chatWith.replace("Ask", "ask")} wherever you are. Same cars, same journey, on your phone.</p>
               <div className="mt-6"><AppStoreBadge /></div>
             </Reveal>
             <Reveal delay={0.15}>

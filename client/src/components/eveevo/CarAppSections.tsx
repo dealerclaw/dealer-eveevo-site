@@ -9,6 +9,7 @@
  * rebecca_review_screen).
  */
 import { useEffect, useState, type ReactNode } from "react";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { doc, getDoc } from "firebase/firestore";
 import { motion } from "framer-motion";
 import {
@@ -181,7 +182,7 @@ export function RebeccaViewCard({ review, onOpen }: { review: Record<string, any
       <button onClick={onOpen} className="flex w-full items-center gap-4 text-left">
         <img src="/app/rebecca-avatar.webp" alt="" className="h-16 w-16 rounded-xl bg-[#4fc0b4] object-cover" />
         <span className="flex-1">
-          <span className="block text-2xl font-medium text-[#12130e]">Rebecca's View</span>
+          <span className="block text-2xl font-medium text-[#12130e]">{A.view}</span>
           <span className="block text-[#30302e]">Your personal lifestyle assessment</span>
         </span>
         <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#9bcb90] to-[#5c927a] text-white"><ArrowRight className="h-5 w-5" /></span>
@@ -193,7 +194,7 @@ export function RebeccaViewCard({ review, onOpen }: { review: Record<string, any
       )}
       {fv.verdict && (
         <>
-          <p className="mt-4 font-semibold text-[#12130e]">Rebecca's Verdict:</p>
+          <p className="mt-4 font-semibold text-[#12130e]">{A.verdict}:</p>
           <p className="mt-1 text-[#30302e]">{fv.verdict}</p>
         </>
       )}
@@ -223,7 +224,7 @@ export function RebeccaReview({ review, title }: { review: Record<string, any>; 
   return (
     <div className="overflow-hidden rounded-3xl bg-white ring-1 ring-black/5">
       <div className="relative bg-gradient-to-br from-[#4fc0b4] to-[#2a9d8f]">
-        <img src="/app/rebecca-driver.webp" alt="Rebecca" className="w-full max-w-xl" />
+        <img src="/app/rebecca-driver.webp" alt={A.alt} className="w-full max-w-xl" />
         <div className="absolute right-4 top-4 max-w-[48%] rounded-2xl bg-[#9bcb90]/90 p-4 text-white backdrop-blur md:right-8 md:top-8">
           <p className="text-xl font-semibold">Hi there!</p>
           <p className="text-sm md:text-base">Here are the key features I've gathered for you about this car!</p>
@@ -253,7 +254,7 @@ export function RebeccaReview({ review, title }: { review: Record<string, any>; 
         {r.ownership && sec(++n, "Cost of Ownership", <List items={r.ownership.cost_factors} />)}
         {Array.isArray(r.buying_guide) && sec(++n, "Buying Guide", <List items={r.buying_guide} />)}
         {r.buyer_suitability && sec(++n, "Who is it for?", <List items={[...(r.buyer_suitability.best_for ?? []), ...(r.buyer_suitability.not_ideal_for ?? [])]} />)}
-        {r.final_verdict && sec(++n, "Rebecca's Verdict", (
+        {r.final_verdict && sec(++n, A.verdict, (
           <div>
             {r.final_verdict.rating && (
               <p className="mb-2 flex items-center gap-1 text-[#5c927a]">
@@ -331,7 +332,7 @@ export function ActionBar({ phone, whatsapp, viewingHref, rebeccaHref, onRebecca
         ) : (
           <a href={viewingHref} className={`${btn} flex-1 text-lg font-semibold`}>Book a viewing</a>
         )}
-        <a href={rebeccaHref} onClick={onRebecca ? (e) => { e.preventDefault(); onRebecca(); } : undefined} aria-label="Ask Rebecca" className={`${btn} relative w-14 shrink-0 overflow-hidden bg-[#4fc0b4] p-0`}><img src="/app/rebecca-avatar.webp" alt="" className="h-full w-full object-cover" /><span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[9px] font-semibold leading-tight text-white">Ask Rebecca</span></a>
+        <a href={rebeccaHref} onClick={onRebecca ? (e) => { e.preventDefault(); onRebecca(); } : undefined} aria-label={A.ask} className={`${btn} relative w-14 shrink-0 overflow-hidden bg-[#4fc0b4] p-0`}><img src="/app/rebecca-avatar.webp" alt="" className="h-full w-full object-cover" /><span className="absolute inset-x-0 bottom-0 bg-black/55 py-0.5 text-center text-[9px] font-semibold leading-tight text-white">Ask Rebecca</span></a>
       </div>
     </div>
   );

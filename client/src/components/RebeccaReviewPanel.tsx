@@ -1,4 +1,5 @@
 import { Star, ThumbsUp, ThumbsDown, ShoppingCart, Zap, Award, CheckCircle, XCircle } from "lucide-react";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { Card, CardContent } from "@/components/ui/card";
 
 // ─── Types for the actual DealerClaw review schema ───────────────────────────
@@ -110,7 +111,7 @@ function DealerClawPanel({ review, carTitle }: { review: DealerClawReview; carTi
               <Award className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-white/80 text-xs font-medium uppercase tracking-wider">Rebecca's AI Review</p>
+              <p className="text-white/80 text-xs font-medium uppercase tracking-wider">{A.aiReview}</p>
               <h3 className="text-white font-bold text-lg leading-tight">{carTitle}</h3>
             </div>
           </div>
@@ -254,7 +255,7 @@ function DealerClawPanel({ review, carTitle }: { review: DealerClawReview; carTi
                   ? "text-[#5C927A] dark:text-green-200"
                   : "text-red-700 dark:text-red-300"
               }`}>
-                {verdict.buyRecommendation ? "Rebecca Recommends This Car ✓" : "Rebecca Does Not Recommend ✗"}
+                {verdict.buyRecommendation ? A.recommends : A.notRecommends}
               </p>
               {verdict.oneLineSummary && (
                 <p className={`text-sm ${
@@ -272,7 +273,7 @@ function DealerClawPanel({ review, carTitle }: { review: DealerClawReview; carTi
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
           <Zap className="w-3 h-3 text-amber-500" />
-          <span className="text-xs text-muted-foreground">Powered by DealerClaw AI · Rebecca</span>
+          <span className="text-xs text-muted-foreground">{A.poweredBy}</span>
         </div>
       </CardContent>
     </Card>
@@ -304,7 +305,7 @@ function LegacyPanel({ review, carTitle }: { review: LegacyReview; carTitle: str
             <Award className="w-5 h-5 text-white" />
           </div>
           <div>
-            <p className="text-white/80 text-xs font-medium uppercase tracking-wider">Rebecca's Review</p>
+            <p className="text-white/80 text-xs font-medium uppercase tracking-wider">{A.review}</p>
             <h3 className="text-white font-bold text-lg leading-tight">{carTitle}</h3>
           </div>
         </div>
@@ -383,7 +384,7 @@ function LegacyPanel({ review, carTitle }: { review: LegacyReview; carTitle: str
                 <ShoppingCart className="w-4 h-4 text-[#5C927A] dark:text-green-300" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#5C927A] dark:text-green-200 mb-1">Rebecca's Buy Verdict</p>
+                <p className="text-sm font-semibold text-[#5C927A] dark:text-green-200 mb-1">{A.buyVerdict}</p>
                 <p className="text-sm text-[#5C927A] dark:text-green-300 leading-relaxed">{review.buy_recommendation}</p>
               </div>
             </div>
@@ -391,7 +392,7 @@ function LegacyPanel({ review, carTitle }: { review: LegacyReview; carTitle: str
         )}
         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/50">
           <Zap className="w-3 h-3 text-purple-500" />
-          <span className="text-xs text-muted-foreground">Powered by DealerClaw AI · Rebecca</span>
+          <span className="text-xs text-muted-foreground">{A.poweredBy}</span>
         </div>
       </CardContent>
     </Card>

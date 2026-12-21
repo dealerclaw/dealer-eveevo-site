@@ -37,6 +37,7 @@ const AdminDealers = lazy(() => import("./pages/admin/AdminDealers"));
 const AdminInventoryHealth = lazy(() => import("./pages/admin/AdminInventoryHealth"));
 const AdminOneAutoImport = lazy(() => import("./pages/admin/AdminOneAutoImport"));
 const DealerClawAdmin = lazy(() => import("./pages/admin/DealerClawAdmin"));
+const AdminSettings = lazy(() => import("./pages/admin/AdminSettings"));
 
 // Dealer pages
 const DealerDashboard = lazy(() => import("./pages/dealer/DealerDashboard"));
@@ -100,6 +101,7 @@ function Router() {
         <Route path="/admin/inventory-health" component={AdminInventoryHealth} />
         <Route path="/admin/oneauto-import" component={AdminOneAutoImport} />
         <Route path="/admin/dealerclaw" component={DealerClawAdmin} />
+        <Route path="/admin/settings" component={AdminSettings} />
         <Route path="/cars/:id" component={CarDetail} />
         <Route path="/lifestyle-search" component={LifestyleSearch} />
         <Route path="/compare" component={Compare} />

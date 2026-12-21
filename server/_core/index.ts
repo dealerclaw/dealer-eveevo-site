@@ -10,6 +10,7 @@ import { serveStatic, setupVite } from "./vite";
 import uploadImageRouter from "../uploadImage";
 import { registerChatgptPages } from "./chatgptPages";
 import { registerSeoRoutes } from "./seoRoutes";
+import { registerAssistantRoutes } from "./assistantName";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -104,6 +105,7 @@ async function startServer() {
   // Car pages: server-rendered details, common questions and schema.org markup,
   // plus sitemaps. Registered before serveStatic/setupVite so it intercepts /cars/:id.
   registerSeoRoutes(app);
+  registerAssistantRoutes(app);
 
   // tRPC API
   app.use(
