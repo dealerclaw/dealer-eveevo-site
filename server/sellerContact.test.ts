@@ -60,3 +60,24 @@ describe("car page contact details", () => {
     expect(h).toContain("for sale at Test Motors");
   });
 });
+
+describe("cleanPhone re-spaces UK numbers however they arrive", () => {
+  it("fixes numbers with the gap in the wrong place", async () => {
+    const { cleanPhone } = await import("./_core/sellerContact");
+    expect(cleanPhone("01412 373484")).toBe("0141 237 3484");
+    expect(cleanPhone("01162 821000")).toBe("0116 282 1000");
+    expect(cleanPhone("01914 970404")).toBe("0191 497 0404");
+    expect(cleanPhone("0203 322 4567")).toBe("020 3322 4567");
+    expect(cleanPhone("01634 248638")).toBe("01634 248638");
+    expect(cleanPhone("07714-690-814")).toBe("07714 690814");
+    expect(cleanPhone("+44 (0)141 237 3484")).toBe("0141 237 3484");
+    expect(cleanPhone("+44 7714 690814")).toBe("07714 690814");
+    expect(cleanPhone("0044 20 8022 5372")).toBe("020 8022 5372");
+  });
+  it("keeps anything that isn't a plain UK number as given", async () => {
+    const { cleanPhone } = await import("./_core/sellerContact");
+    expect(cleanPhone("01733 309782 ext 12")).toBe("01733 309782 ext 12");
+    expect(cleanPhone("+353 1 234 5678")).toBe("+353 1 234 5678");
+    expect(cleanPhone("123")).toBeNull();
+  });
+});
