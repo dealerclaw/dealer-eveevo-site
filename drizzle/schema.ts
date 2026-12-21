@@ -142,6 +142,11 @@ export const cars = mysqlTable("cars", {
   // Dealer location (from the app's `address`; coordinates from postcodes.io via postcodeGeo)
   postcode: varchar("postcode", { length: 10 }),
   town: varchar("town", { length: 100 }),
+  // Selling dealer, copied from the app's car (One Auto and DealerClaw stock: trade sellers only).
+  sellerName: varchar("sellerName", { length: 200 }),
+  sellerPhone: varchar("sellerPhone", { length: 30 }),
+  sellerWhatsapp: varchar("sellerWhatsapp", { length: 20 }),
+  sellerWebsite: varchar("sellerWebsite", { length: 500 }),
   latitude: decimal("latitude", { precision: 10, scale: 7 }),
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
   

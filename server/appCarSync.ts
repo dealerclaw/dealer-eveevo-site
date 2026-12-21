@@ -22,6 +22,7 @@ import { getDb } from "./db";
 import { cars } from "../drizzle/schema";
 import { parseAddress } from "./_core/carLocation";
 import { lookupPostcodes } from "./postcodeGeo";
+import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./_core/sellerContact";
 
 const LISTED = ["Live", "DealerClaw"];
 const PAGE = 500;
@@ -83,6 +84,11 @@ export function toSiteCar(id: string, d: Record<string, any>) {
     rebeccaReview: typeof d.rebeccaReview === "string" ? d.rebeccaReview : null,
     postcode: where.postcode,
     town: where.town,
+    // Selling dealer (only "Live" One Auto and "DealerClaw" stock is synced: trade sellers).
+    sellerName: str(d.sellerName, 200),
+    sellerPhone: cleanPhone(d.sellerPrimaryTel) ?? cleanPhone(d.sellerSecondTel),
+    sellerWhatsapp: cleanWhatsapp(d.sellerWhatAppTel, d.dealerWhatsAppUrl),
+    sellerWebsite: cleanWebsite(d.sellerWebsite),
     latitude: null as string | null,
     longitude: null as string | null,
   };
@@ -155,6 +161,8 @@ async function runSync(): Promise<SyncResult> {
           // changed. Set before postcode: MySQL applies these assignments left to right.
           latitude: keepCoord("latitude"), longitude: keepCoord("longitude"),
           postcode: sqlValues("postcode"), town: sqlValues("town"),
+          sellerName: sqlValues("sellerName"), sellerPhone: sqlValues("sellerPhone"),
+          sellerWhatsapp: sqlValues("sellerWhatsapp"), sellerWebsite: sqlValues("sellerWebsite"),
         } as any,
       });
       upserted += chunk.length;

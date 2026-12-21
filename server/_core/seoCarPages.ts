@@ -6,6 +6,8 @@
 // into the HTML. React's createRoot replaces the content when the app loads, so
 // visitors see the normal page. Everything is built from stored data: no AI calls.
 
+import { whatsappLink } from "./sellerContact";
+
 export const SITE = "https://www.eveevo.co.uk";
 
 export type SeoCar = {
@@ -36,7 +38,28 @@ export type SeoCar = {
   updatedAt: Date | string | null;
 };
 
-export type SeoDealer = { name: string; city: string | null; postcode: string | null } | null;
+export type SeoDealer = {
+  name: string | null;
+  city: string | null;
+  postcode: string | null;
+  phone?: string | null;    // for display, e.g. "0116 123 4567"
+  whatsapp?: string | null; // international digits for wa.me
+  website?: string | null;  // https URL
+} | null;
+
+const telHref = (phone: string) => {
+  const d = phone.replace(/[^\d+]/g, "");
+  return `tel:${d.startsWith("0") ? "+44" + d.slice(1) : d}`;
+};
+
+function contactParts(c: SeoCar, d: SeoDealer): string[] {
+  if (!d) return [];
+  const parts: string[] = [];
+  if (d.phone) parts.push(`call ${d.phone}`);
+  if (d.whatsapp) parts.push("send a WhatsApp message");
+  if (d.website) parts.push(`visit their website (${new URL(d.website).hostname.replace(/^www\./, "")})`);
+  return parts;
+}
 
 export function esc(s: unknown): string {
   return String(s ?? "")
@@ -112,6 +135,12 @@ export function carFaqs(c: SeoCar, d: SeoDealer): Faq[] {
   }
   const fuel = clean(c.fuelType), gear = clean(c.transmission);
   if (fuel || gear) out.push({ q: `What fuel and gearbox does it have?`, a: [fuel ? `Fuel: ${fuel}.` : "", gear ? `Gearbox: ${gear}.` : ""].filter(Boolean).join(" ") });
+  const contact = contactParts(c, d);
+  if (isPublicCar(c) && contact.length) {
+    const who = d?.name ?? "the dealer";
+    const list = contact.length > 1 ? `${contact.slice(0, -1).join(", ")} or ${contact[contact.length - 1]}` : contact[0];
+    out.push({ q: `How do I contact the dealer about this ${t}?`, a: `You can ${list} to reach ${who}. Mention you found it on EVEEVO.` });
+  }
   out.push({ q: `Is this ${t} still available?`, a: isPublicCar(c) ? "It's listed as available on EVEEVO. Dealer stock sells quickly, so check with the dealer before you travel." : "It's no longer listed as available on EVEEVO." });
   return out;
 }
@@ -160,7 +189,10 @@ export function carStructuredData(c: SeoCar, d: SeoDealer, faqs: Faq[]): object[
       const addr: Record<string, unknown> = { "@type": "PostalAddress", addressCountry: "GB" };
       const town = clean(c.town) || clean(d.city); if (town) addr.addressLocality = town;
       const pc = clean(c.postcode) || clean(d.postcode); if (pc) addr.postalCode = pc.toUpperCase();
-      offer.seller = { "@type": "AutoDealer", name: d.name, address: addr };
+      const seller: Record<string, unknown> = { "@type": "AutoDealer", name: d.name, address: addr };
+      if (d.phone) seller.telephone = d.phone;
+      if (d.website) seller.url = d.website;
+      offer.seller = seller;
     }
     car.offers = offer;
   }
@@ -222,6 +254,15 @@ function heading(c: SeoCar, d: SeoDealer): string {
   return d?.name ? `${t} for sale at ${d.name}` : t;
 }
 
+function contactBlock(c: SeoCar, d: SeoDealer): string {
+  if (!d || !(d.phone || d.whatsapp || d.website)) return "";
+  const links: string[] = [];
+  if (d.phone) links.push(`<li>Phone: <a href="${esc(telHref(d.phone))}">${esc(d.phone)}</a></li>`);
+  if (d.whatsapp) links.push(`<li><a href="${esc(whatsappLink(d.whatsapp, carTitle(c)))}" rel="nofollow">WhatsApp the dealer</a></li>`);
+  if (d.website) links.push(`<li>Website: <a href="${esc(d.website)}" rel="nofollow noopener">${esc(new URL(d.website).hostname.replace(/^www\./, ""))}</a></li>`);
+  return `<h2>Contact ${esc(d.name ?? "the dealer")}</h2>\n<ul>${links.join("")}</ul>`;
+}
+
 export function carBody(c: SeoCar, d: SeoDealer): string {
   const t = carTitle(c);
   const img = imageList(c)[0];
@@ -232,6 +273,7 @@ export function carBody(c: SeoCar, d: SeoDealer): string {
 <h1>${esc(heading(c, d))}</h1>
 ${img ? `<img src="${esc(img)}" alt="${esc(t)}" style="max-width:100%;height:auto;border-radius:8px" />` : ""}
 <p>${esc(carDescription(c, d))}</p>
+${isPublicCar(c) ? contactBlock(c, d) : ""}
 <table>${specRows(c).map(([k, v]) => `<tr><th style="text-align:left;padding-right:16px">${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>
 ${descr ? `<h2>About this car</h2><p>${esc(descr)}</p>` : ""}
 <h2>Common questions</h2>
