@@ -85,3 +85,32 @@ describe("dealer directory", () => {
     expect(html).toContain('"@type":"ItemList"');
   });
 });
+
+describe("dealer contact details", () => {
+  it("use the value most of the dealer's cars give", async () => {
+    const { mostCommon } = await import("./_core/seoRoutes");
+    const m = mostCommon([
+      { k: "10038395", v: "https://arnoldclark.com/", n: 8290 },
+      { k: "10038395", v: "https://parks.uk.com/", n: 3 },
+      { k: "10039194", v: "https://stoneacre.co.uk/", n: "1" },
+      { k: "10039194", v: "https://bigmotoringworld.co.uk/", n: "4650" },
+      { k: "1", v: null, n: 5 },
+    ]);
+    expect(m.get("10038395")).toBe("https://arnoldclark.com/");
+    expect(m.get("10039194")).toBe("https://bigmotoringworld.co.uk/");
+    expect(m.has("1")).toBe(false);
+  });
+});
+
+describe("dealer contact details from a few stray cars", () => {
+  it("are ignored when most of the dealer's cars don't have them", async () => {
+    const { mostCommon } = await import("./_core/seoRoutes");
+    const totals = new Map([["10038395", 8300], ["10021916", 12]]);
+    const m = mostCommon([
+      { k: "10038395", v: "447700900555", n: 2 },
+      { k: "10021916", v: "447700900999", n: 12 },
+    ], totals);
+    expect(m.has("10038395")).toBe(false);
+    expect(m.get("10021916")).toBe("447700900999");
+  });
+});

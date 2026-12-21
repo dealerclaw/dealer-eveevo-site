@@ -13,6 +13,22 @@ async function indexHtml(): Promise<string> {
   return fs.promises.readFile(htmlPath, "utf-8");
 }
 
+/**
+ * A dealer's contact value as most of their cars give it. A handful of cars can
+ * carry another dealer's details (a car that moved dealer), so the most common
+ * value wins over "latest" or "largest".
+ */
+export function mostCommon(rows: Array<{ k: string | null; v: string | null; n: number | string }>, totals?: Map<string, number>): Map<string, string> {
+  const best = new Map<string, { v: string; n: number }>();
+  for (const r of rows) {
+    if (!r.k || !r.v) continue;
+    const n = Number(r.n), b = best.get(r.k);
+    if (!b || n > b.n || (n === b.n && r.v < b.v)) best.set(r.k, { v: r.v, n });
+  }
+  // With totals: only a value on at least half the dealer's cars counts as theirs.
+  return new Map(Array.from(best.entries()).filter(([k, b]) => !totals || b.n * 2 >= (totals.get(k) ?? 0)).map(([k, b]) => [k, b.v]));
+}
+
 async function db() {
   const { getDb } = await import("../db");
   return getDb();
@@ -85,13 +101,20 @@ export function registerSeoRoutes(app: Express) {
           postcode: sql<string | null>`MAX(${cars.postcode})`, n: count(),
           branches: sql<number>`COUNT(DISTINCT UPPER(COALESCE(${cars.postcode}, ${cars.town})))`,
           phone: sql<string | null>`MAX(COALESCE(${cars.sellerPhone}, ${cars.sellerMobile}))`,
-          whatsapp: sql<string | null>`MAX(${cars.sellerWhatsapp})`, website: sql<string | null>`MAX(${cars.sellerWebsite})`,
         }).from(cars)
           .where(and(isNotNull(cars.sellerId), eq(cars.isAvailable, true), eq(cars.marketplace, "consumer")))
           .groupBy(cars.sellerId);
+        const live = and(isNotNull(cars.sellerId), eq(cars.isAvailable, true), eq(cars.marketplace, "consumer"));
+        const siteRows = await d.select({ k: cars.sellerId, v: cars.sellerWebsite, n: count() }).from(cars)
+          .where(and(live, isNotNull(cars.sellerWebsite))).groupBy(cars.sellerId, cars.sellerWebsite);
+        const totals = new Map(rows.map((r) => [String(r.id), Number(r.n)]));
+        const sites = mostCommon(siteRows, totals);
+        const waRows = await d.select({ k: cars.sellerId, v: cars.sellerWhatsapp, n: count() }).from(cars)
+          .where(and(live, isNotNull(cars.sellerWhatsapp))).groupBy(cars.sellerId, cars.sellerWhatsapp);
+        const was = mostCommon(waRows, totals);
         const list = rows.map((r) => ({
           path: dealerPath(r.name, r.id) ?? "", name: r.name || "Car dealer", town: r.town, postcode: Number(r.branches) > 1 ? null : r.postcode,
-          cars: Number(r.n), branches: Number(r.branches), phone: !!r.phone, whatsapp: !!r.whatsapp, website: r.website,
+          cars: Number(r.n), branches: Number(r.branches), phone: !!r.phone, whatsapp: was.has(String(r.id)), website: sites.get(String(r.id)) ?? null,
           dealerclaw: String(r.id).startsWith("dealerclaw_"),
         })).filter((r) => r.path && r.cars > 0);
         directory = { at: Date.now(), html: dealerDirectoryHtml(list) };
@@ -110,7 +133,7 @@ export function registerSeoRoutes(app: Express) {
       const d = await db();
       if (!d) return next();
       const { cars } = await import("../../drizzle/schema");
-      const { and, eq, asc, desc, count } = await import("drizzle-orm");
+      const { and, eq, asc, desc, count, isNotNull } = await import("drizzle-orm");
       const live = and(eq(cars.sellerId, sellerId), eq(cars.isAvailable, true), eq(cars.marketplace, "consumer"));
       const [info] = await d.select({
         name: cars.sellerName, phone: cars.sellerPhone, mobile: cars.sellerMobile, whatsapp: cars.sellerWhatsapp,
@@ -126,9 +149,13 @@ export function registerSeoRoutes(app: Express) {
         fuelType: cars.fuelType, transmission: cars.transmission, mainImage: cars.mainImage, town: cars.town, postcode: cars.postcode,
       }).from(cars).where(live).orderBy(asc(cars.price)).limit(MAX_DEALER_CARS);
       const total = Number(n ?? 0);
+      const [{ all }] = await d.select({ all: count() }).from(cars).where(eq(cars.sellerId, sellerId));
+      const totals = new Map([[sellerId, Number(all ?? 0)]]);
+      const common = async (col: any) => mostCommon(await d.select({ k: cars.sellerId, v: col, n: count() }).from(cars)
+        .where(and(eq(cars.sellerId, sellerId), isNotNull(col))).groupBy(cars.sellerId, col), totals).get(sellerId) ?? null;
       const html = dealerPageHtml({
-        name: info.name, city: info.town, town: info.town, postcode: info.postcode, phone: info.phone,
-        mobile: info.mobile, whatsapp: info.whatsapp, website: info.website, address: info.address,
+        name: info.name, city: info.town, town: info.town, postcode: info.postcode, phone: await common(cars.sellerPhone),
+        mobile: await common(cars.sellerMobile), whatsapp: await common(cars.sellerWhatsapp), website: await common(cars.sellerWebsite), address: info.address,
       }, path, list, total);
       res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" });
       if (!total) res.set("X-Robots-Tag", "noindex");
