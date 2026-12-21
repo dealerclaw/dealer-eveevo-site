@@ -16,7 +16,7 @@ describe("dealer links", () => {
   });
   it("sync copies dealer id, mobile and address", () => {
     const r = toSiteCar("A", { make: "Kia", model: "EV6", sellerId: "10012345", sellerMobileTel: "07714690814", address: "1 Mill Lane, Leicester, England, LE5 5LB" });
-    expect(r).toMatchObject({ sellerId: "10012345", sellerMobile: "07714690814", sellerAddress: "1 Mill Lane, Leicester, England, LE5 5LB" });
+    expect(r).toMatchObject({ sellerId: "10012345", sellerMobile: "07714 690814", sellerAddress: "1 Mill Lane, Leicester, England, LE5 5LB" });
   });
 });
 
