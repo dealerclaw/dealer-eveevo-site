@@ -1,4 +1,5 @@
 import { COOKIE_NAME } from "@shared/const";
+import { strictModels } from "./_core/namedCar";
 import { ENV } from "./_core/env";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
@@ -66,18 +67,25 @@ export const appRouter = router({
         const FUELS = ["Electric", "Hybrid", "Petrol", "Diesel"];
         const bodyType = BODIES.includes(f.body_type ?? "") ? f.body_type! : undefined;
         const fuel = FUELS.includes(f.fuel ?? "") ? f.fuel! : undefined;
-        const models = (plan.suggested_models ?? []).filter((m) => m?.make && m?.model).slice(0, 4).map((m) => ({ make: String(m.make).slice(0, 40), model: String(m.model).slice(0, 60) }));
+        const suggested = (plan.suggested_models ?? []).filter((m) => m?.make && m?.model).slice(0, 4).map((m) => ({ make: String(m.make).slice(0, 40), model: String(m.model).slice(0, 60) }));
+        // Strict: "Tesla Model 3" shows Tesla Model 3s only, not the similar cars Rebecca suggests too.
+        const strict = strictModels(input.query, suggested);
+        const models = strict.models;
 
-        // One car per suggested model from our own stock, within budget.
+        // From our own stock, within budget: named models fill all three places; otherwise one car per suggested model.
         const seen = new Set<number>();
         const cars: any[] = [];
+        const perModel = strict.named ? Math.ceil(3 / Math.max(models.length, 1)) : 1;
         for (const m of models) {
           try {
-            const found = await db.getCars({ make: m.make, model: m.model, maxPrice, limit: 3 } as any);
-            const pick = found.find((c: any) => !seen.has(c.id));
-            if (pick) { seen.add(pick.id); cars.push(pick); }
+            const found = await db.getCars({ make: m.make, model: m.model, maxPrice, limit: 3 + perModel } as any);
+            for (const c of found.filter((c: any) => !seen.has(c.id)).slice(0, perModel)) { seen.add(c.id); cars.push(c); }
           } catch { /* ignore one model failing */ }
         }
+        const names = models.map((m) => `${m.make} ${m.model}`).join(", ");
+        const strictReply = !strict.named ? null : cars.length
+          ? `Here are the ${names} cars we have in stock${maxPrice ? ` under £${maxPrice.toLocaleString("en-GB")}` : ""}.`
+          : `We don't have a ${names} in stock${maxPrice ? ` under £${maxPrice.toLocaleString("en-GB")}` : ""} right now. Try another model${maxPrice ? " or a higher budget" : ""}.`;
         const pick = (c: any) => ({ id: c.id, make: c.make, model: c.model, year: c.year, price: c.price, mileage: c.mileage, realRange: c.realRange, imageUrl: c.mainImage || (Array.isArray(c.images) ? c.images[0] : null) || null });
 
         const params = new URLSearchParams();
@@ -88,11 +96,13 @@ export const appRouter = router({
         const combustion = fuel === "Petrol" || fuel === "Diesel";
         return {
           ok: true as const,
-          reply: String(plan.reply ?? "").slice(0, 600),
+          reply: strictReply ?? String(plan.reply ?? "").slice(0, 600),
           lookFor: (plan.look_for ?? []).slice(0, 4).map((x) => String(x).slice(0, 60)),
           models: models.map((m) => ({ ...m, href: `/browse?search=${encodeURIComponent(`${m.make} ${m.model}`)}` })),
           cars: cars.map(pick),
-          href: `${combustion ? "/dealerclaw-cars" : "/browse"}${params.toString() ? `?${params}` : ""}`,
+          href: strict.named && models.length === 1
+            ? `/browse?search=${encodeURIComponent(names)}${maxPrice ? `&maxPrice=${maxPrice}` : ""}`
+            : `${combustion ? "/dealerclaw-cars" : "/browse"}${params.toString() ? `?${params}` : ""}`,
         };
       }),
   }),
