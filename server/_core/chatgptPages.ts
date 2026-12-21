@@ -19,7 +19,7 @@ ${body}
 
 const SUPPORT = page("EVEEVO in ChatGPT: support", `
 <h1>EVEEVO in ChatGPT: support</h1>
-<p>EVEEVO helps UK buyers find, compare and choose a used car from live dealer stock, right inside ChatGPT. It's free to use.</p>
+<p>EVEEVO helps UK buyers find, compare and choose a new or used car from live dealer stock, right inside ChatGPT. It's free to use.</p>
 <h2>Contact us</h2>
 <p>Email <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>. We aim to reply within two working days. Please tell us what you asked ChatGPT and what went wrong, but don't send personal or financial details.</p>
 <h2>Questions about a car</h2>
@@ -34,7 +34,7 @@ const SUPPORT = page("EVEEVO in ChatGPT: support", `
 const PRIVACY = page("EVEEVO in ChatGPT: privacy notice", `
 <h1>EVEEVO in ChatGPT: privacy notice</h1>
 <p>Last updated: 21 December 2026</p>
-<p>This notice covers the EVEEVO plugin in ChatGPT, which searches used cars for sale from UK dealers. It is provided by EVEEVO Limited (registered in England &amp; Wales, company no. 14605602), the data controller.</p>
+<p>This notice covers the EVEEVO plugin in ChatGPT, which searches new and used cars for sale from UK dealers. It is provided by EVEEVO Limited (registered in England &amp; Wales, company no. 14605602), the data controller.</p>
 <h2>What we receive</h2>
 <p>When ChatGPT uses EVEEVO, it sends us the details of your car search: the words of the search and filters such as budget, fuel, body type, mileage, year, seats and range, and, only if you give one, a postcode or town and a distance. If you describe how you drive (for example miles a day), or the car you have now, those details come too.</p>
 <p>ChatGPT may also send general technical information with each request, such as your language or approximate location; we don't store it. We don't receive your name, email address, phone number or chat history, and we don't ask for them. The plugin never asks for income, date of birth or bank details, takes no payments and never reads number plates. Please don't include personal details in your searches.</p>
@@ -57,7 +57,7 @@ const TERMS = page("EVEEVO in ChatGPT: terms of use", `
 <p>Last updated: 21 December 2026</p>
 <p>These terms cover your use of the EVEEVO plugin in ChatGPT. It is provided by EVEEVO Limited (registered in England &amp; Wales, company no. 14605602). By using it you agree to these terms.</p>
 <h2>What EVEEVO is</h2>
-<p>EVEEVO is a free car search. It shows used cars that UK dealers have for sale, with the dealer's photos, price, mileage and a link to each car's page. EVEEVO doesn't charge you, take payments, sell cars or arrange finance in ChatGPT.</p>
+<p>EVEEVO is a free car search. It shows new and used cars that UK dealers have for sale, with the dealer's photos, price, mileage and a link to each car's page. EVEEVO doesn't charge you, take payments, sell cars or arrange finance in ChatGPT.</p>
 <h2>The cars and the dealers</h2>
 <p>Each car is sold by the dealer named on its page, not by EVEEVO. Any purchase is between you and the dealer. Listings come from dealers and can change or sell at any time, so check the price, specification, condition, history and availability with the dealer before you buy, and inspect the car yourself.</p>
 <h2>Estimates and suggestions</h2>
