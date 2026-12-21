@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { AppStoreBadge, SmartCircle } from "@/components/eveevo/AppUI";
 
 const COLS: { title: string; links: [string, string][] }[] = [
-  { title: "Find a car", links: [["Electric Cars", "/browse"], ["Hybrid Cars", "/browse?fuelType=Hybrid"], ["Petrol & Diesel", "/dealerclaw-cars"], ["My LifeStyle search", "/lifestyle-search"], ["Compare running costs", "/compare"], ["All car dealers", "/dealer-cars"]] },
+  { title: "Find a car", links: [["Electric Cars", "/browse"], ["Hybrid Cars", "/browse?fuelType=Hybrid"], ["Petrol & Diesel", "/dealerclaw-cars"], ["My LifeStyle search", "/lifestyle-search"], ["Compare running costs", "/compare"], ["All car dealers", "/dealer-cars"], ["Car buying guides", "/guides"]] },
   { title: "Money", links: [["Car finance pre-approval", "/finance"], ["My Finance", "/my-finance"]] },
   { title: "Dealers", links: [["For Dealers", "/for-dealers"], ["Become a Dealer", "/become-a-dealer"], ["Dealer Portal", "/dealer/dashboard"]] },
 ];
@@ -23,7 +23,7 @@ export default function Footer() {
             <div key={c.title}>
               <h3 className="mb-3 text-sm font-semibold text-white">{c.title}</h3>
               <ul className="space-y-2 text-sm">
-                {c.links.map(([t, h]) => <li key={h}>{h.startsWith("/dealer-cars")
+                {c.links.map(([t, h]) => <li key={h}>{(h.startsWith("/dealer-cars") || h.startsWith("/guides"))
                   // Server-rendered page: a full page load, not an in-app route.
                   ? <a href={h} className="transition-colors hover:text-[#9bcb90]">{t}</a>
                   : <Link href={h} className="transition-colors hover:text-[#9bcb90]">{t}</Link>}</li>)}
