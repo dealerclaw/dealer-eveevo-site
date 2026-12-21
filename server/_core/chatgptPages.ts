@@ -41,7 +41,8 @@ const PRIVACY = page("EVEEVO in ChatGPT: privacy notice", `
 <h2>How we use it</h2>
 <ul><li>To find and show the cars that match your search.</li>
 <li>If you give a postcode, we send it to postcodes.io, a free UK postcode lookup service, to find its location, so we can show the nearest cars and their distance.</li>
-<li>To understand what buyers search for and improve the results, using the search text, the number of results and any postcode.</li></ul>
+<li>To understand what buyers search for and improve the results, using the search text, the number of results and any postcode.</li>
+<li>If you tap "WhatsApp the dealer" on a car, we count the tap (which car and dealer, and when) and then open WhatsApp with a ready-made message. We don't record who tapped, and what you then send is between you and the dealer. Dealers may see how many taps their cars got, but not who made them.</li></ul>
 <p>Our legal basis is our legitimate interest in providing and improving the search you asked for. We don't sell your data, use it for advertising or share it with dealers. Nothing is sent to a dealer unless you contact them yourself from a car's page.</p>
 <h2>How long we keep it</h2>
 <p>We keep a record of each search (its text, number of results, any postcode and the time) for 12 months, then delete it automatically. Our servers also write technical logs, which our hosting provider keeps for a limited period for security and troubleshooting.</p>
