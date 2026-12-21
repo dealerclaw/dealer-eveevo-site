@@ -151,8 +151,10 @@ async function runSync(): Promise<SyncResult> {
           isFeatured: sqlValues("isFeatured"),
           dealerClawCarId: sqlValues("dealerClawCarId"), dealerClawDealerId: sqlValues("dealerClawDealerId"),
           rebeccaReview: sqlValues("rebeccaReview"),
+          // Keep a car's coordinates when this sync couldn't look them up but its postcode hasn't
+          // changed. Set before postcode: MySQL applies these assignments left to right.
+          latitude: keepCoord("latitude"), longitude: keepCoord("longitude"),
           postcode: sqlValues("postcode"), town: sqlValues("town"),
-          latitude: sqlValues("latitude"), longitude: sqlValues("longitude"),
         } as any,
       });
       upserted += chunk.length;
@@ -177,6 +179,11 @@ async function runSync(): Promise<SyncResult> {
   const result = { listed: rows.length, upserted, unlisted, errors };
   console.log("[AppCarSync] done", result);
   return result;
+}
+
+// latitude = IF(new is null and postcode unchanged, old, new)
+function keepCoord(col: "latitude" | "longitude") {
+  return sql.raw(`IF(VALUES(\`${col}\`) IS NULL AND \`postcode\` <=> VALUES(\`postcode\`), \`${col}\`, VALUES(\`${col}\`))`);
 }
 
 // MySQL: ON DUPLICATE KEY UPDATE col = VALUES(col)
