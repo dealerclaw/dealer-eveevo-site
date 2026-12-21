@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./sellerContact";
-import { dealerPageHtml, MAX_DEALER_CARS } from "./seoDealerPages";
+import { dealerDirectoryHtml, dealerPageHtml, MAX_DEALER_CARS } from "./seoDealerPages";
 import { dealerPath, sellerIdFromKey } from "../../shared/dealerLink";
 import { carUrlset, injectCar, isPublicCar, SITE, sitemapIndex, SITEMAP_CHUNK, STATIC_PAGES, urlset, type SeoCar } from "./seoCarPages";
 
@@ -71,6 +71,38 @@ export function registerSeoRoutes(app: Express) {
   });
 
   // A dealer's page: location, contact details and all their cars on EVEEVO.
+  // Every dealer with cars on EVEEVO, biggest first.
+  let directory: { at: number; html: string } | null = null;
+  app.get("/dealer-cars", async (_req, res, next) => {
+    try {
+      if (!directory || Date.now() - directory.at > 10 * 60 * 1000) {
+        const d = await db();
+        if (!d) return next();
+        const { cars } = await import("../../drizzle/schema");
+        const { and, eq, isNotNull, sql, count } = await import("drizzle-orm");
+        const rows = await d.select({
+          id: cars.sellerId, name: sql<string>`MAX(${cars.sellerName})`, town: sql<string | null>`MAX(${cars.town})`,
+          postcode: sql<string | null>`MAX(${cars.postcode})`, n: count(),
+          branches: sql<number>`COUNT(DISTINCT UPPER(COALESCE(${cars.postcode}, ${cars.town})))`,
+          phone: sql<string | null>`MAX(COALESCE(${cars.sellerPhone}, ${cars.sellerMobile}))`,
+          whatsapp: sql<string | null>`MAX(${cars.sellerWhatsapp})`, website: sql<string | null>`MAX(${cars.sellerWebsite})`,
+        }).from(cars)
+          .where(and(isNotNull(cars.sellerId), eq(cars.isAvailable, true), eq(cars.marketplace, "consumer")))
+          .groupBy(cars.sellerId);
+        const list = rows.map((r) => ({
+          path: dealerPath(r.name, r.id) ?? "", name: r.name || "Car dealer", town: r.town, postcode: Number(r.branches) > 1 ? null : r.postcode,
+          cars: Number(r.n), branches: Number(r.branches), phone: !!r.phone, whatsapp: !!r.whatsapp, website: r.website,
+          dealerclaw: String(r.id).startsWith("dealerclaw_"),
+        })).filter((r) => r.path && r.cars > 0);
+        directory = { at: Date.now(), html: dealerDirectoryHtml(list) };
+      }
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" }).end(directory.html);
+    } catch (err) {
+      console.error("[SEO] dealer directory:", err);
+      next();
+    }
+  });
+
   app.get("/dealer-cars/:key", async (req, res, next) => {
     try {
       const sellerId = sellerIdFromKey(String(req.params.key));

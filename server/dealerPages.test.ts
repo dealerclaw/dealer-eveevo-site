@@ -64,3 +64,24 @@ describe("car page dealer section", () => {
     expect(h).not.toContain("Mobile:");
   });
 });
+
+describe("dealer directory", () => {
+  it("lists every dealer, biggest first, linking to their page", async () => {
+    const { dealerDirectoryHtml } = await import("./_core/seoDealerPages");
+    const html = dealerDirectoryHtml([
+      { path: "/dealer-cars/small-motors-1", name: "Small Motors", town: "Leeds", postcode: "LS1 1AA", cars: 3, branches: 1, phone: true, whatsapp: false, website: null, dealerclaw: false },
+      { path: "/dealer-cars/big-group-2", name: "Big <Group>", town: "Stoke", postcode: null, cars: 1200, branches: 14, phone: true, whatsapp: true, website: "https://www.biggroup.co.uk/", dealerclaw: false },
+      { path: "/dealer-cars/dream-motors-dealerclaw_7", name: "Dream Motors", town: "Littlehampton", postcode: "BN17 5AA", cars: 34, branches: 1, phone: false, whatsapp: true, website: null, dealerclaw: true },
+    ]);
+    expect(html).toContain("<title>3 UK car dealers on EVEEVO | EVEEVO</title>");
+    expect(html).toContain("1,237 new and used cars");
+    expect(html.indexOf("big-group-2")).toBeLessThan(html.indexOf("dream-motors-dealerclaw_7"));
+    expect(html.indexOf("dream-motors-dealerclaw_7")).toBeLessThan(html.indexOf("small-motors-1"));
+    expect(html).toContain("Big &lt;Group&gt;");
+    expect(html).not.toContain("Big <Group>");
+    expect(html).toContain("14 branches");
+    expect(html).toContain("Phone · WhatsApp · biggroup.co.uk");
+    expect(html).toContain('data-dc="1"');
+    expect(html).toContain('"@type":"ItemList"');
+  });
+});

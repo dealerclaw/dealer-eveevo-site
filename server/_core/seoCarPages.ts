@@ -334,7 +334,7 @@ ${maps.map(u => `  <sitemap><loc>${u}</loc><lastmod>${today}</lastmod></sitemap>
 </sitemapindex>`;
 }
 
-export const STATIC_PAGES = ["/", "/cars", "/dealerclaw-cars", "/chatgpt/support", "/chatgpt/privacy", "/chatgpt/terms", "/chatgpt/demo"];
+export const STATIC_PAGES = ["/", "/cars", "/dealer-cars", "/dealerclaw-cars", "/chatgpt/support", "/chatgpt/privacy", "/chatgpt/terms", "/chatgpt/demo"];
 
 export function urlset(entries: Array<{ loc: string; lastmod?: string | null }>): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
