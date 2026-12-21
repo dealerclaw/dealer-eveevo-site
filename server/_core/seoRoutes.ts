@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./sellerContact";
 import { carUrlset, injectCar, isPublicCar, SITE, sitemapIndex, SITEMAP_CHUNK, STATIC_PAGES, urlset, type SeoCar } from "./seoCarPages";
 
 async function indexHtml(): Promise<string> {
@@ -34,13 +35,24 @@ export function registerSeoRoutes(app: Express) {
         acceleration: cars.acceleration, power: cars.power, mainImage: cars.mainImage, images: cars.images,
         description: cars.description, isAvailable: cars.isAvailable, marketplace: cars.marketplace,
         postcode: cars.postcode, town: cars.town, updatedAt: cars.updatedAt,
+        sellerName: cars.sellerName, sellerPhone: cars.sellerPhone,
+        sellerWhatsapp: cars.sellerWhatsapp, sellerWebsite: cars.sellerWebsite,
         dealerName: dealers.name, dealerCity: dealers.city, dealerPostcode: dealers.postcode,
+        dealerPhone: dealers.phone, dealerWhatsapp: dealers.whatsappNumber, dealerWebsite: dealers.website,
       }).from(cars).leftJoin(dealers, eq(cars.dealerId, dealers.id)).where(eq(cars.id, carId)).limit(1);
       if (!rows.length) return next();
       const r = rows[0];
       // Dealer-only (trade) stock is never shown publicly.
       if ((r.marketplace ?? "consumer") !== "consumer") return next();
-      const dealer = r.dealerName ? { name: r.dealerName, city: r.dealerCity, postcode: r.dealerPostcode } : null;
+      // The dealer record if the car has one, else the seller details copied from the app.
+      const dealer = {
+        name: (r.dealerName || r.sellerName || "").trim() || null,
+        city: r.dealerCity,
+        postcode: r.dealerPostcode,
+        phone: r.sellerPhone || cleanPhone(r.dealerPhone),
+        whatsapp: r.sellerWhatsapp || cleanWhatsapp(r.dealerWhatsapp),
+        website: r.sellerWebsite || cleanWebsite(r.dealerWebsite),
+      };
       const html = injectCar(await indexHtml(), r as SeoCar, dealer);
       res.status(200).set({
         "Content-Type": "text/html; charset=utf-8",
