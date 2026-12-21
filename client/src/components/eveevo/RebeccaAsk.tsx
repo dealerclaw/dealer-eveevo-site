@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { planSearch } from "@/lib/rebeccaSearch";
+import { CardMonthly } from "./AppUI";
 
 export const EXAMPLES = [
   "Family SUV under £30k with 250 miles range",
@@ -70,11 +71,15 @@ export function RebeccaAsk({ autoFocus = false, examples = EXAMPLES }: { autoFoc
             {result.cars.length > 0 ? (
               <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {result.cars.slice(0, 3).map((c) => (
-                  <Link key={c.id} href={`/cars/${c.id}`} className="group overflow-hidden rounded-xl bg-white ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-lg">
-                    <img src={c.imageUrl || "/app/green-car.webp"} onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/app/green-car.webp"; }} alt={`${c.make} ${c.model}`} className="h-20 w-full object-cover" />
-                    <span className="block px-2 pt-1.5 text-xs font-semibold leading-tight">{c.year ? `${c.year} ` : ""}{c.make} {c.model}</span>
-                    <span className="block px-2 pb-2 text-xs text-[#5c927a]">{gbp(c.price)}{c.realRange ? ` · ${c.realRange} mi` : ""}</span>
-                  </Link>
+                  <div key={c.id} className="group overflow-hidden rounded-xl bg-white ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+                    <Link href={`/cars/${c.id}`} className="block">
+                      <img src={c.imageUrl || "/app/green-car.webp"} onError={(e) => { (e.currentTarget as HTMLImageElement).src = "/app/green-car.webp"; }} alt={`${c.make} ${c.model}`} className="h-20 w-full object-cover" />
+                      <span className="block px-2 pt-1.5 text-xs font-semibold leading-tight">{c.year ? `${c.year} ` : ""}{c.make} {c.model}</span>
+                      <span className="block px-2 text-xs text-[#5c927a]">{gbp(c.price)}{c.realRange ? ` · ${c.realRange} mi` : ""}</span>
+                    </Link>
+                    {/* Monthly at the buyer's rate, Within/Over budget and one-click apply, as on car cards. */}
+                    <div className="px-2 pb-2 pt-1"><CardMonthly carId={c.id} compact /></div>
+                  </div>
                 ))}
               </div>
             ) : result.models.length > 0 && (

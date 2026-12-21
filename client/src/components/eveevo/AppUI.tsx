@@ -9,6 +9,7 @@ import { Link } from "wouter";
 import { ArrowRight, Apple, Camera } from "lucide-react";
 import type { ReactNode } from "react";
 import { APP_STORE_URL } from "@/lib/appLinks";
+import { QuickApply } from "./MonthlyPrice";
 
 /** Fades and lifts its children into view as they scroll onto the screen. */
 export function Reveal({ children, delay = 0, y = 28, className }: { children: ReactNode; delay?: number; y?: number; className?: string }) {
@@ -28,7 +29,7 @@ export function Reveal({ children, delay = 0, y = 28, className }: { children: R
 
 export const SMART = [
   { letter: "S", title: "Search", text: "Search smarter with AI tools tailored to your lifestyle.", href: "/lifestyle-search" },
-  { letter: "M", title: "Money", text: "See your credit score and what you can afford, free. Representative example below.", href: "/finance-check" },
+  { letter: "M", title: "Money", text: "Get car finance pre-approval in minutes, then apply on any car in one click. Representative example below.", href: "/finance" },
   { letter: "A", title: "Add-On Extras", text: "EV trials, loyalty rewards and premium services for your EV journey.", href: "/smart/add-on-extras" },
   { letter: "R", title: "Recharge", text: "Home charger installation and a free destination charge card.", href: "/smart/recharge" },
   { letter: "T", title: "Trusted Protection", text: "Mechanical breakdown insurance and EV insurance you can trust.", href: "/smart/trusted-protection" },
@@ -101,18 +102,19 @@ export function SmartRail() {
   );
 }
 
-/** The app's "Free Finance Check" banner: green gradient, yellow title, car. */
+/** The car finance banner: "Get car finance pre-approval in minutes", or once done, "Car finance pre-approved". */
 export function FinanceBanner({ carId, compact = false }: { carId?: number; compact?: boolean }) {
+  const { data: check } = trpc.finance.myFinanceCheck.useQuery(undefined, { staleTime: 60_000, retry: 0 });
   return (
     <Link
-      href={carId ? `/finance-check?carId=${carId}` : "/finance-check"}
+      href={check ? "/my-finance" : carId ? `/finance-check?carId=${carId}` : "/finance-check"}
       className={`group relative flex items-center gap-4 overflow-hidden rounded-2xl bg-gradient-to-r from-[#9bcb90] via-[#7fb47f] to-[#5c927a] text-white shadow-[0_18px_40px_-18px_rgba(92,146,122,.9)] transition-transform hover:-translate-y-0.5 ${compact ? "p-4" : "p-5 md:p-7"}`}
     >
       <span className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition-transform duration-1000 group-hover:translate-x-full" />
       <img src="/app/finance-car.webp" alt="" className={`${compact ? "w-24" : "w-32 md:w-44"} shrink-0 drop-shadow-xl transition-transform duration-500 group-hover:-translate-x-1 group-hover:rotate-[-2deg]`} />
       <span className="flex-1">
-        <span className={`block font-semibold text-[#f6e05e] ${compact ? "text-lg" : "text-xl md:text-3xl"}`}>Free Finance Check</span>
-        <span className="block text-white/90 text-sm md:text-base">See your credit score and what you can afford</span>
+        <span className={`block font-semibold text-[#f6e05e] ${compact ? "text-lg" : "text-xl md:text-3xl"}`}>{check ? "✓ Car finance pre-approved" : "Get car finance pre-approval in minutes"}</span>
+        <span className="block text-white/90 text-sm md:text-base">{check ? "Every car shows your monthly price: apply in one click. See My Finance." : "Do it once, then apply on any car in one click"}</span>
       </span>
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/25 backdrop-blur transition-colors group-hover:bg-white/40">
         <ArrowRight className="h-5 w-5" />
@@ -189,10 +191,14 @@ export function AppCarCard({ car }: { car: any }) {
   );
 }
 
-/** A card's monthly price from Evolution Funding (PCP, else HP), fetched once the card scrolls into view. */
-function CardMonthly({ carId }: { carId: number }) {
+/**
+ * A card's monthly price from Evolution Funding (PCP, else HP) at the buyer's rate, fetched once the
+ * card scrolls into view, with Within/Over budget and, once pre-approved, one-click "Apply for finance".
+ */
+export function CardMonthly({ carId, compact = false }: { carId: number; compact?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
+  const [applying, setApplying] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
@@ -201,19 +207,34 @@ function CardMonthly({ carId }: { carId: number }) {
     return () => io.disconnect();
   }, [seen]);
   const q = trpc.finance.cardQuote.useQuery({ carId }, { enabled: seen && carId > 0, staleTime: 30 * 60_000, retry: 0 });
+  const { data: check } = trpc.finance.myFinanceCheck.useQuery(undefined, { enabled: seen, staleTime: 60_000, retry: 0 });
   const d = q.data;
+  const sentId = check?.applied.find(x => x.carId === carId)?.applicationId;
+  const text = compact ? "text-xs" : "text-sm";
   return (
-    <div ref={ref} className="mt-2 min-h-[1.5rem]">
+    <div ref={ref} className={compact ? "min-h-[1.25rem]" : "mt-2 min-h-[1.5rem]"}>
       {d ? (
-        <Link href={`/cars/${carId}#finance-calculator`} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm" title={`${d.kind.toUpperCase()} at ${d.apr.toFixed(1)}% APR, £${d.deposit.toLocaleString("en-GB")} deposit, ${d.term} months`}>
+        <Link href={`/cars/${carId}#finance-calculator`} className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${text}`} title={`${d.kind.toUpperCase()} at ${d.apr.toFixed(1)}% APR, £${d.deposit.toLocaleString("en-GB")} deposit, ${d.term} months`}>
           <span className="font-semibold text-[#12130e]">£{Math.round(d.monthly).toLocaleString("en-GB")}/mo</span>
-          <span className="text-[#6b6b68]">{d.kind.toUpperCase()}{d.aprIsYours ? " at your rate" : ""}</span>
-          {d.inBudget === true && <span className="rounded-full bg-[rgba(155,203,144,.3)] px-2 py-0.5 text-xs font-medium text-[#2f5d48]">In your budget</span>}
+          {!compact && <span className="text-[#6b6b68]">{d.kind.toUpperCase()}{d.aprIsYours ? " at your rate" : ""}</span>}
+          {d.inBudget === true && <span className="rounded-full bg-[rgba(155,203,144,.3)] px-2 py-0.5 text-xs font-medium text-[#2f5d48]">Within budget</span>}
           {d.inBudget === false && <span className="rounded-full bg-[#f4f4f2] px-2 py-0.5 text-xs text-[#6b6b68]">Over budget</span>}
         </Link>
       ) : q.isFetching ? (
         <span className="inline-block h-4 w-32 animate-pulse rounded bg-[#f0f0ee]" />
       ) : null}
+      {check && d && (sentId ? (
+        <Link href="/my-finance" className={`mt-2 block rounded-lg bg-[rgba(155,203,144,.25)] py-2 text-center font-semibold text-[#2f5d48] ${text}`}>✓ Applied · see status</Link>
+      ) : (
+        <button
+          type="button"
+          onClick={e => { e.preventDefault(); e.stopPropagation(); setApplying(true); }}
+          className={`mt-2 block w-full rounded-lg bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-center font-semibold text-white transition-opacity hover:opacity-95 ${compact ? "py-1.5 text-xs" : "py-2.5 text-sm"}`}
+        >
+          Apply for finance
+        </button>
+      ))}
+      {applying && <QuickApply carId={carId} onClose={() => setApplying(false)} />}
     </div>
   );
 }

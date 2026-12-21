@@ -6,8 +6,12 @@ import { submitFinanceCheck, getMonthlyQuotes, submitProposal, employmentStatusN
 import { TRPCError } from "@trpc/server";
 import { dialFromOutcome, bandFromDial } from "./_core/evolutionFunding";
 import { appSyncEnabled, appProfile, pushToApp, pushToAppNow, appLinkStatus, appLinkCode, appUnlink } from "./_core/appFinanceSync";
+import { activeApplicationIds, applicationIdOf, canApplyForAnother, isRemoved, withdrawEmail, LIMIT_MESSAGE, MAX_CARS } from "./_core/financeLimits";
+import { sendEmail } from "./_core/email";
 
-/** The user's latest free Finance Check that came back with a result: saved on their account. */
+/** Who we ask to withdraw an application the buyer removed from My Finance. */
+const withdrawTo = () => process.env.FINANCE_WITHDRAW_EMAIL || "enquiries@mycarcredit.co.uk";
+
 /** The buyer's own APR: from their newest record that has one (a check, or an application sent at their rate). */
 function ownApr(apps: Array<{ responseData: unknown }>): number | null {
   for (const a of apps) {
@@ -108,10 +112,16 @@ export async function exportToApp(user: { id: number; email?: string | null; log
     if (!p.budget && r.budget) patch.budget = r.budget;
     if (Object.keys(patch).length) await pushToAppNow(user, patch);
   }
-  const have = new Set(p.applications.map(x => x.applicationId));
+  const appRemoved = new Set((p.removed ?? []).map(Number));
+  const have = new Set([...p.applications.map(x => x.applicationId), ...Array.from(appRemoved)]);
   for (const row of rows) {
     const pr = (row.responseData as any)?.proposal;
     const id = Number(pr?.applicationId);
+    // Removed here: make sure the app hides it too (a send that failed, or removed before linking).
+    if (id > 0 && isRemoved(row)) {
+      if (!appRemoved.has(id) && p.applications.some(x => x.applicationId === id)) await pushToAppNow(user, { remove: id });
+      continue;
+    }
     if (!(id > 0) || have.has(id)) continue;
     const car = row.carId ? await db.getCarById(row.carId) : null;
     await pushToAppNow(user, {
@@ -181,7 +191,7 @@ export const financeRouter = router({
       return { ok: true as const, price, deposit, term: input.term, annualMiles: input.annualMiles, apr, aprIsYours, yourApr, pcp, hp };
     }),
 
-  // The signed-in user's saved free Finance Check (null if none), for car pages and one-tap applications
+  // The signed-in user's saved pre-approval (null if none), for the top bar, car pages and one-click applications
   myFinanceCheck: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.user) return null;
     await importFromApp(ctx.user).catch(e => console.error("Import app finance check:", e));
@@ -194,6 +204,8 @@ export const financeRouter = router({
     // The check itself may not carry the rate (e.g. one brought over from the app): use the newest that does, as car pages do.
     const apr = Number(r.apr) > 0 ? Number(r.apr) : ownApr(apps);
     const budget = budgetOf(row);
+    const profile = await appProfile(ctx.user).catch(() => null);
+    const live = apps.filter(x => applicationIdOf(x) && !isRemoved(x));
     return {
       budget,
       /** The most they can spend on a car with this budget (cash price), as the app's budget search works it out. */
@@ -201,7 +213,7 @@ export const financeRouter = router({
       checkedAt: row.createdAt,
       from: (r.from as string | undefined) ?? "web",
       creditScore: r.creditScore ?? null,
-      band: r.band ?? null,
+      band: (r.band as string | undefined) ?? (Number.isFinite(Number(r.creditScore)) && r.creditScore != null ? bandFromDial(Number(r.creditScore)) : null),
       apr,
       name: [a.title, a.firstName, a.lastName].filter(Boolean).join(" "),
       email: a.email ?? "",
@@ -210,10 +222,11 @@ export const financeRouter = router({
       postcode: a.postcode ?? "",
       employment: [a.employmentStatus, a.employerName].filter(Boolean).join(", "),
       income: Number(a.annualGrossIncome) || null,
-      // Applications already sent to Evolution, by car
-      applied: apps
-        .filter(x => (x.responseData as any)?.proposal?.applicationId)
-        .map(x => ({ carId: x.carId, applicationId: (x.responseData as any).proposal.applicationId as number, at: x.createdAt })),
+      // Applications still with Evolution (not removed), by car
+      applied: live.map(x => ({ carId: x.carId, applicationId: applicationIdOf(x)!, at: x.createdAt })),
+      /** Cars with Evolution now, here and in the app, of at most maxCars. */
+      activeCount: activeApplicationIds(apps, profile?.applications, profile?.removed).length,
+      maxCars: MAX_CARS,
     };
   }),
 
@@ -226,7 +239,7 @@ export const financeRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       const row = await latestCheck(ctx.user.id);
-      if (!row) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please do the Free Finance Check first." });
+      if (!row) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please get pre-approved first." });
       const budget = { ...input, monthly: Math.round(input.monthly), deposit: Math.round(input.deposit) };
       await db.updateFinanceApplication(row.id, { responseData: { ...(row.responseData as any), budget } });
       pushToApp(ctx.user, { budget });
@@ -265,7 +278,10 @@ export const financeRouter = router({
   // Cars applied for (here and in the linked app), with Evolution's current status: the finance dashboard
   myApplications: protectedProcedure.query(async ({ ctx }) => {
     void exportToApp(ctx.user).catch(e => console.error("Export finance to app:", e));
-    const rows = (await db.getUserFinanceApplications(ctx.user.id)).filter(x => (x.responseData as any)?.proposal?.applicationId);
+    const all = await db.getUserFinanceApplications(ctx.user.id);
+    const rows = all.filter(x => applicationIdOf(x) && !isRemoved(x));
+    // Removed here or in the app: hidden from the list.
+    const removed = new Set(all.filter(x => applicationIdOf(x) && isRemoved(x)).map(x => applicationIdOf(x)!));
     const list: {
       applicationId: number; carId: number | null; car: string; image: string | null; product: string; monthly: number | null;
       apr: number | null; borrowed: number | null; deposit: number | null; term: number | null; at: string; source: "web" | "app";
@@ -283,8 +299,9 @@ export const financeRouter = router({
       });
     }
     const profile = await appProfile(ctx.user).catch(() => null);
+    for (const id of profile?.removed ?? []) removed.add(Number(id));
     for (const a of profile?.applications ?? []) {
-      if (list.some(x => x.applicationId === a.applicationId)) continue;
+      if (removed.has(a.applicationId) || list.some(x => x.applicationId === a.applicationId)) continue;
       const m = /\/cars\/(\d+)/.exec(String((a as any).carRef || ""));
       list.push({
         applicationId: a.applicationId, carId: m ? Number(m[1]) : null, car: a.car || "Car", image: null,
@@ -299,8 +316,53 @@ export const financeRouter = router({
     });
     const rank = { green: 2, amber: 1, red: 0 } as const;
     const best = applications.reduce<Light | null>((b, a) => (b === null || rank[a.light] > rank[b] ? a.light : b), null);
-    return { applications, light: best };
+    return { applications, light: best, maxCars: MAX_CARS };
   }),
+
+  // Take a car off My Finance: hide it here and in the app, and ask My Car Credit to withdraw it
+  removeApplication: protectedProcedure
+    .input(z.object({ applicationId: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      const id = input.applicationId;
+      const all = await db.getUserFinanceApplications(ctx.user.id);
+      const row = all.find(x => applicationIdOf(x) === id) ?? null;
+      let car = "Car";
+      let already = false;
+      if (row) {
+        already = isRemoved(row);
+        if (!isRemoved(row)) {
+          await db.updateFinanceApplication(row.id, { responseData: { ...(row.responseData as any), removedAt: new Date().toISOString() } });
+        }
+        const c = row.carId ? await db.getCarById(row.carId) : null;
+        if (c) car = [c.year, c.make, c.model].filter(Boolean).join(" ");
+        // The app may hold a copy: hide it there too (quietly does nothing if not linked).
+        pushToApp(ctx.user, { remove: id });
+      } else {
+        // An application made in the app: only the shared profile knows it.
+        const profile = await appProfile(ctx.user, true).catch(() => null);
+        const a = profile?.applications.find(x => x.applicationId === id);
+        if (!a) throw new TRPCError({ code: "NOT_FOUND", message: "We couldn't find that application." });
+        car = a.car || car;
+        already = (profile?.removed ?? []).map(Number).includes(id);
+        if (!already && !(await pushToAppNow(ctx.user, { remove: id }))) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "We couldn't remove it just now. Please try again." });
+        }
+      }
+
+      // Ask My Car Credit to withdraw it (once per removal; a failed email doesn't undo the removal).
+      if (already) return { ok: true as const, emailed: false };
+      const check = await latestCheck(ctx.user.id);
+      const ap = (check?.applicantData ?? row?.applicantData ?? {}) as any;
+      const mail = withdrawEmail({
+        applicationId: id, car,
+        name: [ap.title, ap.firstName, ap.lastName].filter(Boolean).join(" "),
+        email: String(ap.email ?? ctx.user.email ?? ""),
+        quoteId: (row?.responseData as any)?.proposal?.quoteId != null ? String((row!.responseData as any).proposal.quoteId) : null,
+      });
+      const sent = await sendEmail({ to: withdrawTo(), subject: mail.subject, text: mail.text }).catch(() => ({ success: false }));
+      if (!sent.success) console.error(`Finance withdraw email for application ${id} not sent`);
+      return { ok: true as const, emailed: sent.success };
+    }),
 
   // Full application to Evolution Funding for one car, using the saved free check: nothing to fill in again
   applyForCar: protectedProcedure
@@ -316,10 +378,16 @@ export const financeRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       const check = await latestCheck(ctx.user.id);
-      if (!check) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please do the Free Finance Check first." });
+      if (!check) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Please get pre-approved first." });
       const apps = await db.getUserFinanceApplications(ctx.user.id);
-      const already = apps.find(x => x.carId === input.carId && (x.responseData as any)?.proposal?.applicationId);
-      if (already) return { ok: true as const, applicationId: (already.responseData as any).proposal.applicationId as number, alreadySent: true };
+      const already = apps.find(x => x.carId === input.carId && applicationIdOf(x) && !isRemoved(x));
+      if (already) return { ok: true as const, applicationId: applicationIdOf(already)!, alreadySent: true };
+
+      // At most five cars with Evolution at once, here and in the app together.
+      const profile = await appProfile(ctx.user).catch(() => null);
+      if (!canApplyForAnother(activeApplicationIds(apps, profile?.applications, profile?.removed).length)) {
+        return { ok: false as const, message: LIMIT_MESSAGE };
+      }
 
       const car = await db.getCarById(input.carId);
       const price = Number(car?.price);

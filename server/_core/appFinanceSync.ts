@@ -13,7 +13,12 @@ export type AppProfile = {
   budget: { monthly: number; deposit: number; term: number } | null;
   applications: { applicationId: number; car: string; product: string; monthly: number | null; at: string; source: string }[];
   applicant?: Record<string, any> | null;
+  /** Applications the buyer removed from My Finance (in the app or here): hidden on both. */
+  removed?: number[];
 };
+
+/** A change for the app's copy. `remove`: an application id the buyer took off their list. */
+export type AppPatch = { check?: unknown; applicant?: unknown; budget?: unknown; application?: unknown; remove?: number };
 
 export const appSyncEnabled = () => !!ENV.FINANCE_SYNC_SECRET;
 
@@ -63,14 +68,14 @@ export async function appProfile(user: WebUser, fresh = false): Promise<AppProfi
   return profile;
 }
 
-/** Send a new check, budget or application to the app's copy (never blocks the website). */
-export function pushToApp(user: WebUser, patch: { check?: unknown; applicant?: unknown; budget?: unknown; application?: unknown }) {
+/** Send a new check, budget, application or removal to the app's copy (never blocks the website). */
+export function pushToApp(user: WebUser, patch: AppPatch) {
   pulled.delete(user.id);
   void call("put", user, patch);
 }
 
 /** As pushToApp, but waits: true once the app's copy has it. */
-export async function pushToAppNow(user: WebUser, patch: { check?: unknown; applicant?: unknown; budget?: unknown; application?: unknown }) {
+export async function pushToAppNow(user: WebUser, patch: AppPatch) {
   pulled.delete(user.id);
   return !!(await call("put", user, patch));
 }

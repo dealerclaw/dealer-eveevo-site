@@ -8,10 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, CheckCircle, XCircle, ArrowLeft, ArrowRight, CloudOff, SearchX } from "lucide-react";
-import { MonthlyPrice } from "@/components/eveevo/MonthlyPrice";
-import { AffordCard } from "@/components/eveevo/Afford";
 import { LinkApp } from "@/components/eveevo/LinkApp";
-import { AppCreditDial } from "@/components/eveevo/AppCreditDial";
 import { toast } from "sonner";
 
 interface FinanceFormData {
@@ -69,9 +66,6 @@ export default function FinanceCheck() {
   const searchParams = new URLSearchParams(useSearch());
   const carId = searchParams.get("carId");
   const carIdNum = carId ? parseInt(carId) : 0;
-  /** Came from the finance journey (/finance): send them back there afterwards. */
-  const fromJourney = searchParams.get("next") === "finance";
-  const { data: car } = trpc.cars.getById.useQuery({ id: carIdNum }, { enabled: carIdNum > 0 });
   const utils = trpc.useUtils();
   const { data: savedCheck } = trpc.finance.myFinanceCheck.useQuery(undefined, { retry: 0, staleTime: 60_000 });
   
@@ -201,27 +195,33 @@ export default function FinanceCheck() {
           : undefined,
       });
       setCreditResult(result);
-      setStep(5);
-      
+
       if (result.success) {
         // Monthly prices were cached at the typical rate: get them again at this applicant's own APR.
         utils.finance.monthlyQuote.invalidate();
         utils.finance.myFinanceCheck.invalidate();
         utils.finance.cardQuote.invalidate();
-        toast.success("Credit check completed successfully!");
-      } else if (result.failure === "unavailable") {
-        toast.error("Finance check temporarily unavailable. Please try again shortly.");
+        toast.success("You're pre-approved for car finance");
+        // Straight to My Finance: score, APR and budget are there.
+        setLocation(`/my-finance?welcome=1${carIdNum > 0 ? `&carId=${carIdNum}` : ""}`);
+        return;
+      }
+      setStep(5);
+      if (result.failure === "unavailable") {
+        toast.error("Pre-approval is temporarily unavailable. Please try again shortly.");
       } else {
         toast.error("Please check your details and try again.");
       }
     } catch (error) {
-      toast.error("Failed to submit credit check");
+      toast.error("We couldn't send your pre-approval. Please try again.");
       console.error(error);
     }
   };
   
   return (
     <div className="container max-w-4xl py-8">
+      <h1 className="text-3xl font-bold text-[#12130e]">Get car finance pre-approval in minutes</h1>
+      <p className="mt-1 mb-6 text-muted-foreground">Do it once: then every car shows your monthly price, and you apply with one click.</p>
       {/* Progress indicator */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
@@ -245,7 +245,7 @@ export default function FinanceCheck() {
           <span>Employment</span>
           <span>Affordability</span>
           <span>Review</span>
-          <span>Result</span>
+          <span>Pre-approved</span>
         </div>
       </div>
       
@@ -255,15 +255,14 @@ export default function FinanceCheck() {
           {savedCheck ? (
             <div className="rounded-2xl bg-[rgba(155,203,144,.18)] p-5">
               <p className="font-semibold text-[#12130e]">
-                Your Finance Check is already saved{savedCheck.from === "app" ? " from the EVEEVO app" : ""}
-                {savedCheck.band ? `: credit ${savedCheck.band.toLowerCase()}` : ""}{savedCheck.apr ? `, ${savedCheck.apr.toFixed(1)}% APR` : ""}.
+                ✓ You're already pre-approved for car finance{savedCheck.from === "app" ? " (in the EVEEVO app)" : ""}.
               </p>
               <p className="mt-1 text-sm text-[#30302e]">
-                There's no need to do it again: every car shows your monthly price, and you can apply with one tap.
-                Only check again if your details have changed.
+                There's no need to do it again: every car shows your monthly price, and you apply with one click.
+                Only do it again if your details have changed.
               </p>
-              <button type="button" onClick={() => setLocation(carId ? `/cars/${carId}#finance-calculator` : fromJourney ? "/finance" : "/browse")} className="mt-3 rounded-full bg-[#12130e] px-5 py-2.5 text-sm font-semibold text-white">
-                {carId ? "Back to the car" : fromJourney ? "Back to your finance steps" : "See what I can afford"}
+              <button type="button" onClick={() => setLocation(carId ? `/cars/${carId}` : "/my-finance")} className="mt-3 rounded-full bg-[#12130e] px-5 py-2.5 text-sm font-semibold text-white">
+                {carId ? "Back to the car" : "Go to My Finance"}
               </button>
             </div>
           ) : (
@@ -673,7 +672,7 @@ export default function FinanceCheck() {
                     Submitting...
                   </>
                 ) : (
-                  "Submit Credit Check"
+                  "Get pre-approved"
                 )}
               </Button>
             </div>
@@ -685,7 +684,7 @@ export default function FinanceCheck() {
       {step === 5 && creditResult && (
         <Card>
           <CardHeader>
-            <CardTitle>Credit Check Result</CardTitle>
+            <CardTitle>Pre-approval</CardTitle>
             <CardDescription>
               {creditResult.success
                 ? "Your application has been processed"
@@ -699,47 +698,13 @@ export default function FinanceCheck() {
               {creditResult.success ? (
                 <>
                   <CheckCircle className="w-16 h-16 text-[#5C927A]" />
-                  <h2 className="text-3xl font-bold text-center">Credit Check Complete!</h2>
-                  
-                  {/* Credit Score Gauge */}
-                  {creditResult.creditScore != null && (
-                    <div className="w-full max-w-md">
-                      <AppCreditDial value={creditResult.creditScore} band={creditResult.band} />
-                      <p className="mt-4 text-center text-[#30302e]">{creditResult.message}</p>
-                    </div>
-                  )}
-                  <div className="w-full text-left"><AffordCard compact /></div>
-                  {car && Number(car.price) >= 1000 && (
-                    <div className="w-full max-w-xl text-left">
-                      <h3 className="mb-3 text-2xl font-semibold text-[#12130e]">
-                        Your monthly price for the {[car.year, car.make, car.model].filter(Boolean).join(" ")}
-                      </h3>
-                      <MonthlyPrice carId={car.id} price={Number(car.price)} />
-                    </div>
-                  )}
-                  {creditResult.preApproved && (
-                    <div className="bg-secondary border border-primary rounded-lg p-4 text-center">
-                      <p className="text-[#5C927A] font-semibold">You are pre-approved for finance!</p>
-                      {creditResult.validUntil && (
-                        <p className="text-sm text-[#5C927A] mt-1">Valid until: {creditResult.validUntil}</p>
-                      )}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap justify-center gap-3">
-                    {fromJourney && <Button onClick={() => setLocation("/finance")} className="bg-[#12130e] text-white">Next: shop cars in your budget</Button>}
-                    <Button onClick={() => setLocation("/browse")} className="bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white">Find a car</Button>
-                    {creditResult.applicationUrl && <Button variant="outline" asChild><a href={creditResult.applicationUrl} target="_blank" rel="noopener noreferrer">Continue with Evolution Funding</a></Button>}
-                  </div>
-                  {creditResult.applicationReference && (
-                    <p className="text-sm text-muted-foreground mt-4">
-                      Reference: {creditResult.applicationReference}
-                    </p>
-                  )}
+                  <h2 className="text-3xl font-bold text-center">You're pre-approved</h2>
+                  <Button onClick={() => setLocation("/my-finance")} className="bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white">Go to My Finance</Button>
                 </>
               ) : creditResult.failure === "unavailable" ? (
                 <>
                   <CloudOff className="w-16 h-16 text-[#5C927A]" />
-                  <h2 className="text-3xl font-bold text-center">Finance check temporarily unavailable</h2>
+                  <h2 className="text-3xl font-bold text-center">Pre-approval temporarily unavailable</h2>
                   <p className="text-muted-foreground text-center max-w-md">{creditResult.message}</p>
                   <Button
                     onClick={handleSubmit}

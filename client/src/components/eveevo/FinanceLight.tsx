@@ -20,16 +20,33 @@ export function TrafficLight({ light, size = "sm" }: { light: Light | null; size
   );
 }
 
-/** Top-bar button: shows once a signed-in buyer has applied for finance; opens My finance. */
-export function FinanceLightButton({ className }: { className?: string }) {
+/** Where "Finance" goes: My Finance once pre-approved, otherwise the pre-approval form. */
+export function useFinanceHref() {
   const { isAuthenticated } = useAuth();
-  const { data } = trpc.finance.myApplications.useQuery(undefined, { enabled: isAuthenticated, staleTime: 5 * 60_000, retry: 0, refetchOnWindowFocus: false });
-  if (!isAuthenticated || !data?.applications.length) return null;
+  const { data } = trpc.finance.myFinanceCheck.useQuery(undefined, { enabled: isAuthenticated, staleTime: 5 * 60_000, retry: 0, refetchOnWindowFocus: false });
+  return isAuthenticated && data ? "/my-finance" : "/finance-check";
+}
+
+/**
+ * Top-bar on/off pill: green "Pre-approved" once the buyer has done pre-approval (whatever the
+ * score; the details are in My Finance), otherwise amber "Get pre-approved".
+ */
+export function PreApprovalPill({ className }: { className?: string }) {
+  const { isAuthenticated } = useAuth();
+  const { data, isLoading } = trpc.finance.myFinanceCheck.useQuery(undefined, { enabled: isAuthenticated, staleTime: 5 * 60_000, retry: 0, refetchOnWindowFocus: false });
+  if (isAuthenticated && isLoading) return null;
+  const done = isAuthenticated && !!data;
   return (
-    <Link href="/my-finance" className={cn("inline-flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white", className)}
-      title="My finance applications">
-      <TrafficLight light={data.light} />
-      <span className="hidden whitespace-nowrap xl:inline">My finance</span>
+    <Link
+      href={done ? "/my-finance" : "/finance-check"}
+      title={done ? "Car finance pre-approved: see My Finance" : "Get car finance pre-approval in minutes"}
+      className={cn(
+        "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold shadow-sm transition-transform hover:-translate-y-0.5",
+        done ? "bg-emerald-500 text-white" : "bg-amber-400 text-[#12130e]",
+        className,
+      )}
+    >
+      {done ? "✓ Car finance pre-approved" : "Car finance: get pre-approved"}
     </Link>
   );
 }

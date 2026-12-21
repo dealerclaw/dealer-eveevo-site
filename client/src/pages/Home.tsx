@@ -181,7 +181,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ── Free Finance Check banner + trust points ── */}
+        {/* ── Car finance pre-approval banner + trust points ── */}
         <section className="container -mt-6 pb-12">
           <Reveal><FinanceBanner /></Reveal>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -305,7 +305,7 @@ export default function Home() {
                   <div>
                     <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold"><Fuel className="h-3.5 w-3.5" /> Petrol &amp; Diesel</span>
                     <h2 className="mt-4 text-3xl font-semibold md:text-4xl">Not ready to switch to electric yet?</h2>
-                    <p className="mt-3 text-white/75">Practical petrol, diesel and hybrid cars from trusted dealers, with the same free finance check and viewing booking.</p>
+                    <p className="mt-3 text-white/75">Practical petrol, diesel and hybrid cars from trusted dealers, with the same car finance pre-approval and viewing booking.</p>
                   </div>
                   <div className="flex flex-wrap gap-3 md:justify-end">
                     <Link href="/dealerclaw-cars" className="rounded-xl bg-[#9bcb90] px-6 py-3.5 font-semibold text-[#12130e] transition-transform hover:-translate-y-0.5">View petrol &amp; diesel cars</Link>
