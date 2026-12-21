@@ -3,6 +3,7 @@
  * what you need; she turns it into the right cars (rebecca.searchPlan).
  */
 import { Link } from "wouter";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import Header from "@/components/Header";
@@ -35,10 +36,10 @@ export default function LifestyleSearch() {
             </motion.p>
             <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
               className="mt-4 text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
-              Tell Rebecca <span className="bg-gradient-to-r from-[#c3e6b9] via-[#9bcb90] to-[#4fc0b4] bg-clip-text text-transparent">how you live.</span>
+              {A.tell} <span className="bg-gradient-to-r from-[#c3e6b9] via-[#9bcb90] to-[#4fc0b4] bg-clip-text text-transparent">how you live.</span>
             </motion.h1>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }} className="mt-4 max-w-md text-lg text-white/80">
-              Your driving, your family, your budget, where you charge: in your own words. Rebecca finds the cars that fit.
+              Your driving, your family, your budget, where you charge: in your own words. {A.name} finds the cars that fit.
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }} className="mt-8 flex w-full justify-center text-left">
               <RebeccaAsk autoFocus examples={LIFESTYLE_EXAMPLES} />

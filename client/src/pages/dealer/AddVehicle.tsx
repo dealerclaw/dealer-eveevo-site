@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -749,10 +750,10 @@ export default function AddVehicle() {
           <Card className="border-2 border-violet-200 dark:border-violet-800 bg-violet-50/50 dark:bg-violet-950/20">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-violet-700 dark:text-violet-300">
-                <span>⭐</span> Rebecca Review (Optional)
+                <span>⭐</span> {A.review} (Optional)
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                Paste the AI-generated Rebecca review JSON here. This will display a detailed review panel on the car listing.
+                Paste the AI-generated review JSON here. This will display a detailed review panel on the car listing.
               </p>
             </CardHeader>
             <CardContent>

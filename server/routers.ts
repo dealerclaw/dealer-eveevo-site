@@ -3,7 +3,7 @@ import { strictModels } from "./_core/namedCar";
 import { ENV } from "./_core/env";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { adminProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { sdk } from "./_core/sdk";
 import { ONE_YEAR_MS } from "@shared/const";
 import { z } from "zod";
@@ -38,7 +38,7 @@ export const appRouter = router({
           try { const j = JSON.parse(text); if (typeof j === "string") text = j; } catch { text = text.replace(/^"|"$/g, ""); }
           return { ok: true as const, answer: text.replace(/\\n/g, "\n").replace(/\r\n/g, "\n").trim() };
         } catch {
-          return { ok: false as const, answer: "Sorry, Rebecca took too long to answer. Please try again." };
+          return { ok: false as const, answer: "Sorry, that took too long to answer. Please try again." };
         }
       }),
     /** Home page AI search: ChatGPT (via Rebecca's service) reads the buyer's need,
@@ -224,6 +224,26 @@ export const appRouter = router({
       .query(async () => {
         const enabled = await db.isPaywallEnabled();
         return { paywallEnabled: enabled };
+      }),
+    getAssistantName: publicProcedure.query(async () => {
+      const { getAssistantName } = await import("./_core/assistantName");
+      return { name: await getAssistantName() };
+    }),
+    setAssistantName: adminProcedure
+      .input(z.object({ name: z.enum(["EVEEVO", "Rebecca"]) }))
+      .mutation(async ({ input }) => {
+        const { setAssistantName } = await import("./_core/assistantName");
+        return { name: await setAssistantName(input.name) };
+      }),
+    getChatGptAppUrl: publicProcedure.query(async () => {
+      const { getChatGptAppUrl } = await import("./_core/assistantName");
+      return { url: await getChatGptAppUrl() };
+    }),
+    setChatGptAppUrl: adminProcedure
+      .input(z.object({ url: z.string().max(500) }))
+      .mutation(async ({ input }) => {
+        const { setChatGptAppUrl } = await import("./_core/assistantName");
+        return { url: await setChatGptAppUrl(input.url) };
       }),
   }),
 

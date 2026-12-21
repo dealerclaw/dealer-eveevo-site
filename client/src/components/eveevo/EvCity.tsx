@@ -4,6 +4,7 @@
  * ChatGPT) and takes you to the same page as the menu. Built from primitives, no models.
  */
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { EffectComposer, Bloom, N8AO, Vignette, ToneMapping, SMAA, TiltShift2 } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
@@ -16,7 +17,7 @@ export type District = { key: string; label: string; sub: string; href: string; 
 export const DISTRICTS: District[] = [
   { key: "cars", label: "EV Showroom", sub: "Find your next car", href: "/browse", angle: 0, color: "#9bcb90" },
   { key: "finance", label: "Finance Bank", sub: "Get pre-approved", href: "/finance", angle: 40, color: "#f6e05e" },
-  { key: "rebecca", label: "Rebecca's Studio", sub: "AI search & reviews", href: "/lifestyle-search", angle: 80, color: "#4fc0b4" },
+  { key: "rebecca", label: A.studio, sub: "AI search & reviews", href: "/lifestyle-search", angle: 80, color: "#4fc0b4" },
   { key: "charge", label: "Charging Hub", sub: "Home charger & card", href: "/smart/recharge", angle: 120, color: "#43cea2" },
   { key: "extras", label: "Test Drive Track", sub: "Try before you buy", href: "/smart/add-on-extras", angle: 160, color: "#feac5e" },
   { key: "protect", label: "Protection HQ", sub: "Warranty & insurance", href: "/smart/trusted-protection", angle: 200, color: "#3a7bd5" },

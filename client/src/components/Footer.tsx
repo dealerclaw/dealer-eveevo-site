@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { AppStoreBadge, SmartCircle } from "@/components/eveevo/AppUI";
 
 const COLS: { title: string; links: [string, string][] }[] = [
@@ -15,7 +16,7 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div>
             <img src="/eveevo-wordmark-green.png" alt="EVEEVO" className="h-8 w-auto" />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">Smart. Easy. Electric. The SMART way to find your next car, with car finance pre-approval in minutes and Rebecca, your AI car guide.</p>
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">Smart. Easy. Electric. The SMART way to find your next car, with car finance pre-approval in minutes and {A.guide}.</p>
             <div className="mt-5 flex gap-1.5">{["S", "M", "A", "R", "T"].map((l) => <SmartCircle key={l} letter={l} size={30} />)}</div>
             <div className="mt-6"><AppStoreBadge dark={false} /></div>
           </div>

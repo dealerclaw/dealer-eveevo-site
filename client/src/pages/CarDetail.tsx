@@ -6,6 +6,7 @@
  * questions → dealer → call / chat / Book a viewing / Rebecca.
  */
 import { useEffect, useMemo, useState } from "react";
+import { ASSISTANT as A } from "@/lib/assistant";
 import { useParams, Link } from "wouter";
 import { dealerPath } from "@shared/dealerLink";
 import { AnimatePresence, motion } from "framer-motion";
@@ -246,12 +247,12 @@ export default function CarDetail() {
                 )}
 
                 {review && (
-                  <Section id="rebecca-review" title="Rebecca Reviews">
+                  <Section id="rebecca-review" title={A.reviews}>
                     {showReview ? (
                       <RebeccaReview review={review} title={reviewTitle} />
                     ) : (
                       <button onClick={() => setShowReview(true)} className="w-full rounded-2xl bg-gradient-to-r from-[#4fc0b4] to-[#2a9d8f] p-6 text-left text-white transition-transform hover:-translate-y-0.5">
-                        <span className="block text-2xl font-semibold">Read Rebecca's full review</span>
+                        <span className="block text-2xl font-semibold">{A.fullReview}</span>
                         <span className="block text-white/90">Exterior, interior, performance, running costs and who it's for.</span>
                       </button>
                     )}
@@ -328,7 +329,7 @@ export default function CarDetail() {
                 </div>
                 <div className="rounded-3xl bg-gradient-to-br from-[#9bcb90] to-[#5c927a] p-6 text-white">
                   <p className="text-lg font-semibold">Take this car with you</p>
-                  <p className="mb-4 text-sm text-white/90">Save it in the EVEEVO app and chat with Rebecca on the go.</p>
+                  <p className="mb-4 text-sm text-white/90">Save it in the EVEEVO app and {A.chatWith.replace("Ask", "ask")} on the go.</p>
                   <AppStoreBadge />
                 </div>
               </div>

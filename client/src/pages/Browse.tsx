@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { ASSISTANT as A } from "@/lib/assistant";
 import Header from "@/components/Header";
 import { AppCarCard, SmartRail } from "@/components/eveevo/AppUI";
 import { Button } from "@/components/ui/button";
@@ -442,7 +443,7 @@ export default function Browse() {
                         checked={rebeccaReviewedOnly}
                         onChange={(e) => setRebeccaReviewedOnly(e.target.checked)}
                       />
-                      <span className="text-sm font-medium text-violet-600">⭐ Rebecca Reviewed only</span>
+                      <span className="text-sm font-medium text-violet-600">⭐ {A.reviewed} only</span>
                     </label>
                   </div>
 

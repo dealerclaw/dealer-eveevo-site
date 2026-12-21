@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import Header from "./Header";
-import { Users, FileText, RefreshCw, Activity, Upload, Zap } from "lucide-react";
+import { Users, FileText, RefreshCw, Activity, Upload, Zap, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AdminLayoutProps {
@@ -40,6 +40,11 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
       href: "/admin/dealerclaw",
       label: "DealerClaw",
       icon: Zap,
+    },
+    {
+      href: "/admin/settings",
+      label: "Settings",
+      icon: Settings,
     },
   ];
 
