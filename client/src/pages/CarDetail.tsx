@@ -7,6 +7,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useParams, Link } from "wouter";
+import { dealerPath } from "@shared/dealerLink";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ChevronLeft, ChevronRight, Heart, Share2, X, Store, BadgeCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -269,6 +270,37 @@ export default function CarDetail() {
                     </div>
                   </Reveal>
                 )}
+
+                {!car.dealer && (car as any).sellerName && (() => {
+                  const c = car as any;
+                  const addr: string = (c.sellerAddress || [c.town, c.postcode].filter(Boolean).join(", ")).replace(/(,\s*)+/g, ", ").replace(/^,\s*|,\s*$/g, "");
+                  const path = dealerPath(c.sellerName, c.sellerId);
+                  const host = (() => { try { return c.sellerWebsite ? new URL(c.sellerWebsite).hostname.replace(/^www\./, "") : ""; } catch { return ""; } })();
+                  return (
+                    <Reveal>
+                      <div className="rounded-2xl bg-[#fafafa] p-5 ring-1 ring-black/5">
+                        <div className="flex items-center gap-4">
+                          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[rgba(155,203,144,.25)] text-[#5c927a]"><Store className="h-7 w-7" /></span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm text-[#6b6b68]">Sold by</p>
+                            <p className="truncate text-lg font-semibold text-[#12130e]">{c.sellerName}</p>
+                          </div>
+                          {path && <a href={path} className="rounded-lg bg-[#12130e] px-4 py-2 text-sm font-semibold text-white">Dealer's cars</a>}
+                        </div>
+                        {addr && (
+                          <p className="mt-3 text-[#30302e]">
+                            {addr} · <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.sellerName}, ${addr}`)}`} target="_blank" rel="noopener noreferrer" className="font-semibold underline">Map</a>
+                          </p>
+                        )}
+                        <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[#30302e]">
+                          {c.sellerPhone && <a href={`tel:${String(c.sellerPhone).replace(/[^\d+]/g, "")}`} className="underline">{c.sellerPhone}</a>}
+                          {c.sellerMobile && c.sellerMobile !== c.sellerPhone && <a href={`tel:${String(c.sellerMobile).replace(/[^\d+]/g, "")}`} className="underline">Mobile {c.sellerMobile}</a>}
+                          {host && <a href={c.sellerWebsite} target="_blank" rel="nofollow noopener noreferrer" className="underline">{host}</a>}
+                        </div>
+                      </div>
+                    </Reveal>
+                  );
+                })()}
 
                 <p className="text-center text-sm text-[#30302e]">
                   The <a href="https://eveevo.uk/privacy/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Privacy Statement</a> and{" "}

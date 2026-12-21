@@ -23,6 +23,7 @@ import { cars } from "../drizzle/schema";
 import { parseAddress } from "./_core/carLocation";
 import { lookupPostcodes } from "./postcodeGeo";
 import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./_core/sellerContact";
+import { validSellerId } from "../shared/dealerLink";
 
 const LISTED = ["Live", "DealerClaw"];
 const PAGE = 500;
@@ -89,6 +90,9 @@ export function toSiteCar(id: string, d: Record<string, any>) {
     sellerPhone: cleanPhone(d.sellerPrimaryTel) ?? cleanPhone(d.sellerSecondTel),
     sellerWhatsapp: cleanWhatsapp(d.sellerWhatAppTel, d.dealerWhatsAppUrl),
     sellerWebsite: cleanWebsite(d.sellerWebsite),
+    sellerId: validSellerId(String(d.sellerId ?? "")),
+    sellerMobile: cleanPhone(d.sellerMobileTel),
+    sellerAddress: str(d.address, 255),
     latitude: null as string | null,
     longitude: null as string | null,
   };
@@ -163,6 +167,7 @@ async function runSync(): Promise<SyncResult> {
           postcode: sqlValues("postcode"), town: sqlValues("town"),
           sellerName: sqlValues("sellerName"), sellerPhone: sqlValues("sellerPhone"),
           sellerWhatsapp: sqlValues("sellerWhatsapp"), sellerWebsite: sqlValues("sellerWebsite"),
+          sellerId: sqlValues("sellerId"), sellerMobile: sqlValues("sellerMobile"), sellerAddress: sqlValues("sellerAddress"),
         } as any,
       });
       upserted += chunk.length;

@@ -147,6 +147,9 @@ export const cars = mysqlTable("cars", {
   sellerPhone: varchar("sellerPhone", { length: 30 }),
   sellerWhatsapp: varchar("sellerWhatsapp", { length: 20 }),
   sellerWebsite: varchar("sellerWebsite", { length: 500 }),
+  sellerId: varchar("sellerId", { length: 64 }), // the app's dealer id: One Auto dealer id or "dealerclaw_<id>"
+  sellerMobile: varchar("sellerMobile", { length: 30 }),
+  sellerAddress: varchar("sellerAddress", { length: 255 }),
   latitude: decimal("latitude", { precision: 10, scale: 7 }),
   longitude: decimal("longitude", { precision: 10, scale: 7 }),
   
@@ -154,6 +157,7 @@ export const cars = mysqlTable("cars", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 }, (t) => [
   index("cars_latitude_idx").on(t.latitude),
+  index("cars_sellerId_idx").on(t.sellerId),
 ]);
 
 /**
