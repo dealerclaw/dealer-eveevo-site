@@ -8,6 +8,8 @@ import { Send, X, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { trpc } from "@/lib/trpc";
 import { Rich } from "@/components/eveevo/CarAppSections";
+import { MicButton } from "@/components/eveevo/MicButton";
+import { useDictation } from "@/hooks/useDictation";
 
 type Msg = { me: boolean; text: string };
 
@@ -43,6 +45,9 @@ export function AskRebecca({ open, onClose, firebaseId, carName }: { open: boole
     const r = await ask.mutateAsync({ question, firebaseId }).catch(() => ({ ok: false, answer: "Sorry, I'm having trouble connecting right now. Please try again." }));
     setMsgs((m) => [...m, { me: false, text: r.answer }]);
   };
+  const dictation = useDictation({ onTranscript: setText, onDone: (t) => { void send(t); } });
+  const { cancel: cancelDictation } = dictation;
+  useEffect(() => { if (!open) cancelDictation(); }, [open, cancelDictation]);
 
   return (
     <AnimatePresence>
@@ -105,9 +110,11 @@ export function AskRebecca({ open, onClose, firebaseId, carName }: { open: boole
               <div ref={end} />
             </div>
 
+            {dictation.error && <p role="alert" className="border-t bg-white px-3 pt-2 text-sm text-red-600">{dictation.error}</p>}
             <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex gap-2 border-t bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <input value={text} onChange={(e) => setText(e.target.value)} placeholder={firebaseId ? "Ask about this car…" : "Rebecca isn't available for this car"} disabled={!firebaseId}
+              <input value={text} onChange={(e) => setText(e.target.value)} placeholder={!firebaseId ? "Rebecca isn't available for this car" : dictation.listening ? "Listening…" : "Ask about this car…"} disabled={!firebaseId}
                 className="h-12 flex-1 rounded-xl bg-[#f9f9f9] px-4 text-[#12130e] outline-none ring-1 ring-black/5 focus:ring-2 focus:ring-[#9bcb90]" />
+              <MicButton dictation={dictation} disabled={ask.isPending || !firebaseId} className="h-12 w-12" />
               <button type="submit" disabled={!text.trim() || ask.isPending || !firebaseId} aria-label="Send" className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] text-white disabled:opacity-50"><Send className="h-5 w-5" /></button>
             </form>
           </motion.aside>
