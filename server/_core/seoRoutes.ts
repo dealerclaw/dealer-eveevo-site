@@ -1,5 +1,7 @@
 import type { Express } from "express";
 import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./sellerContact";
+import { dealerPageHtml, MAX_DEALER_CARS } from "./seoDealerPages";
+import { dealerPath, sellerIdFromKey } from "../../shared/dealerLink";
 import { carUrlset, injectCar, isPublicCar, SITE, sitemapIndex, SITEMAP_CHUNK, STATIC_PAGES, urlset, type SeoCar } from "./seoCarPages";
 
 async function indexHtml(): Promise<string> {
@@ -37,6 +39,7 @@ export function registerSeoRoutes(app: Express) {
         postcode: cars.postcode, town: cars.town, updatedAt: cars.updatedAt,
         sellerName: cars.sellerName, sellerPhone: cars.sellerPhone,
         sellerWhatsapp: cars.sellerWhatsapp, sellerWebsite: cars.sellerWebsite,
+        sellerId: cars.sellerId, sellerMobile: cars.sellerMobile, sellerAddress: cars.sellerAddress,
         dealerName: dealers.name, dealerCity: dealers.city, dealerPostcode: dealers.postcode,
         dealerPhone: dealers.phone, dealerWhatsapp: dealers.whatsappNumber, dealerWebsite: dealers.website,
       }).from(cars).leftJoin(dealers, eq(cars.dealerId, dealers.id)).where(eq(cars.id, carId)).limit(1);
@@ -52,6 +55,9 @@ export function registerSeoRoutes(app: Express) {
         phone: r.sellerPhone || cleanPhone(r.dealerPhone),
         whatsapp: r.sellerWhatsapp || cleanWhatsapp(r.dealerWhatsapp),
         website: r.sellerWebsite || cleanWebsite(r.dealerWebsite),
+        mobile: r.sellerMobile,
+        address: r.sellerAddress,
+        path: dealerPath(r.dealerName || r.sellerName, r.sellerId),
       };
       const html = injectCar(await indexHtml(), r as SeoCar, dealer);
       res.status(200).set({
@@ -61,6 +67,61 @@ export function registerSeoRoutes(app: Express) {
     } catch (err) {
       console.error("[SEO] car page:", err);
       next();
+    }
+  });
+
+  // A dealer's page: location, contact details and all their cars on EVEEVO.
+  app.get("/dealer-cars/:key", async (req, res, next) => {
+    try {
+      const sellerId = sellerIdFromKey(String(req.params.key));
+      if (!sellerId) return next();
+      const d = await db();
+      if (!d) return next();
+      const { cars } = await import("../../drizzle/schema");
+      const { and, eq, asc, desc, count } = await import("drizzle-orm");
+      const live = and(eq(cars.sellerId, sellerId), eq(cars.isAvailable, true), eq(cars.marketplace, "consumer"));
+      const [info] = await d.select({
+        name: cars.sellerName, phone: cars.sellerPhone, mobile: cars.sellerMobile, whatsapp: cars.sellerWhatsapp,
+        website: cars.sellerWebsite, address: cars.sellerAddress, town: cars.town, postcode: cars.postcode,
+      }).from(cars).where(eq(cars.sellerId, sellerId)).orderBy(desc(cars.updatedAt)).limit(1);
+      if (!info) return next();
+      const path = dealerPath(info.name, sellerId)!;
+      // Old or mistyped name in the link: send to the current one.
+      if (String(req.params.key) !== path.slice("/dealer-cars/".length)) return res.redirect(301, path);
+      const [{ n }] = await d.select({ n: count() }).from(cars).where(live);
+      const list = await d.select({
+        id: cars.id, make: cars.make, model: cars.model, year: cars.year, price: cars.price, mileage: cars.mileage,
+        fuelType: cars.fuelType, transmission: cars.transmission, mainImage: cars.mainImage, town: cars.town, postcode: cars.postcode,
+      }).from(cars).where(live).orderBy(asc(cars.price)).limit(MAX_DEALER_CARS);
+      const total = Number(n ?? 0);
+      const html = dealerPageHtml({
+        name: info.name, city: info.town, town: info.town, postcode: info.postcode, phone: info.phone,
+        mobile: info.mobile, whatsapp: info.whatsapp, website: info.website, address: info.address,
+      }, path, list, total);
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" });
+      if (!total) res.set("X-Robots-Tag", "noindex");
+      res.end(html);
+    } catch (err) {
+      console.error("[SEO] dealer page:", err);
+      next();
+    }
+  });
+
+  app.get("/sitemap-dealers.xml", async (_req, res) => {
+    try {
+      const d = await db();
+      if (!d) return res.status(503).end();
+      const { cars } = await import("../../drizzle/schema");
+      const { and, eq, isNotNull, sql, max } = await import("drizzle-orm");
+      const rows = await d.select({ id: cars.sellerId, name: sql<string>`MAX(${cars.sellerName})`, at: max(cars.updatedAt) }).from(cars)
+        .where(and(isNotNull(cars.sellerId), eq(cars.isAvailable, true), eq(cars.marketplace, "consumer")))
+        .groupBy(cars.sellerId);
+      const entries = rows.map((r) => ({ path: dealerPath(r.name, r.id), at: r.at })).filter((e) => e.path)
+        .map((e) => ({ loc: `${SITE}${e.path}`, lastmod: e.at ? new Date(e.at).toISOString().slice(0, 10) : null }));
+      res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(urlset(entries));
+    } catch (err) {
+      console.error("[SEO] dealer sitemap:", err);
+      res.status(500).end();
     }
   });
 

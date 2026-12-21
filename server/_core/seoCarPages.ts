@@ -45,9 +45,22 @@ export type SeoDealer = {
   phone?: string | null;    // for display, e.g. "0116 123 4567"
   whatsapp?: string | null; // international digits for wa.me
   website?: string | null;  // https URL
+  mobile?: string | null;   // for display
+  address?: string | null;  // full address, e.g. "Unit 3 Mill Lane, Leicester, LE5 5LB"
+  path?: string | null;     // this dealer's page of cars, e.g. /dealer-cars/m-t-cars-10012345
 } | null;
 
-const telHref = (phone: string) => {
+export const mapsLink = (q: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+
+/** The dealer's address as one line, falling back to town and postcode. */
+export function dealerAddress(d: SeoDealer, c?: Pick<SeoCar, "town" | "postcode"> | null): string | null {
+  const a = (d?.address ?? "").replace(/\s+/g, " ").replace(/(,\s*)+/g, ", ").replace(/^,\s*|,\s*$/g, "").trim();
+  if (a) return a;
+  const town = (c?.town || d?.city || "").trim(), pc = (c?.postcode || d?.postcode || "").trim().toUpperCase();
+  return [town, pc].filter(Boolean).join(", ") || null;
+}
+
+export const telHref = (phone: string) => {
   const d = phone.replace(/[^\d+]/g, "");
   return `tel:${d.startsWith("0") ? "+44" + d.slice(1) : d}`;
 };
@@ -56,6 +69,7 @@ function contactParts(c: SeoCar, d: SeoDealer): string[] {
   if (!d) return [];
   const parts: string[] = [];
   if (d.phone) parts.push(`call ${d.phone}`);
+  if (d.mobile && d.mobile !== d.phone) parts.push(`call or text ${d.mobile}`);
   if (d.whatsapp) parts.push("send a WhatsApp message");
   if (d.website) parts.push(`visit their website (${new URL(d.website).hostname.replace(/^www\./, "")})`);
   return parts;
@@ -254,13 +268,25 @@ function heading(c: SeoCar, d: SeoDealer): string {
   return d?.name ? `${t} for sale at ${d.name}` : t;
 }
 
-function contactBlock(c: SeoCar, d: SeoDealer): string {
-  if (!d || !(d.phone || d.whatsapp || d.website)) return "";
+export function contactList(d: NonNullable<SeoDealer>, carTitleText: string | null): string[] {
   const links: string[] = [];
   if (d.phone) links.push(`<li>Phone: <a href="${esc(telHref(d.phone))}">${esc(d.phone)}</a></li>`);
-  if (d.whatsapp) links.push(`<li><a href="${esc(whatsappLink(d.whatsapp, carTitle(c)))}" rel="nofollow">WhatsApp the dealer</a></li>`);
+  if (d.mobile && d.mobile !== d.phone) links.push(`<li>Mobile: <a href="${esc(telHref(d.mobile))}">${esc(d.mobile)}</a></li>`);
+  if (d.whatsapp) links.push(`<li><a href="${esc(carTitleText ? whatsappLink(d.whatsapp, carTitleText) : `https://wa.me/${d.whatsapp}`)}" rel="nofollow">WhatsApp the dealer</a></li>`);
   if (d.website) links.push(`<li>Website: <a href="${esc(d.website)}" rel="nofollow noopener">${esc(new URL(d.website).hostname.replace(/^www\./, ""))}</a></li>`);
-  return `<h2>Contact ${esc(d.name ?? "the dealer")}</h2>\n<ul>${links.join("")}</ul>`;
+  return links;
+}
+
+function contactBlock(c: SeoCar, d: SeoDealer): string {
+  if (!d) return "";
+  const addr = dealerAddress(d, c);
+  const links = contactList(d, carTitle(c));
+  if (!links.length && !addr && !d.path) return "";
+  const parts = [`<h2>${esc(d.name ? `Sold by ${d.name}` : "The dealer")}</h2>`];
+  if (addr) parts.push(`<p>${esc(addr)} · <a href="${esc(mapsLink(d.name ? `${d.name}, ${addr}` : addr))}" rel="nofollow noopener">Map</a></p>`);
+  if (links.length) parts.push(`<ul>${links.join("")}</ul>`);
+  if (d.path) parts.push(`<p><a href="${esc(d.path)}">See all cars from ${esc(d.name ?? "this dealer")}</a></p>`);
+  return parts.join("\n");
 }
 
 export function carBody(c: SeoCar, d: SeoDealer): string {
@@ -273,7 +299,7 @@ export function carBody(c: SeoCar, d: SeoDealer): string {
 <h1>${esc(heading(c, d))}</h1>
 ${img ? `<img src="${esc(img)}" alt="${esc(t)}" style="max-width:100%;height:auto;border-radius:8px" />` : ""}
 <p>${esc(carDescription(c, d))}</p>
-${isPublicCar(c) ? contactBlock(c, d) : ""}
+${isPublicCar(c) ? contactBlock(c, d) : (d?.path ? `<p><a href="${esc(d.path)}">See all cars from ${esc(d.name ?? "this dealer")}</a></p>` : "")}
 <table>${specRows(c).map(([k, v]) => `<tr><th style="text-align:left;padding-right:16px">${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table>
 ${descr ? `<h2>About this car</h2><p>${esc(descr)}</p>` : ""}
 <h2>Common questions</h2>
@@ -301,7 +327,7 @@ const isoDate = (v: Date | string | null | undefined) => {
 export function sitemapIndex(carCount: number, now = new Date()): string {
   const parts = Math.max(1, Math.ceil(carCount / SITEMAP_CHUNK));
   const today = now.toISOString().slice(0, 10);
-  const maps = [`${SITE}/sitemap-pages.xml`, ...Array.from({ length: parts }, (_, i) => `${SITE}/sitemap-cars-${i + 1}.xml`)];
+  const maps = [`${SITE}/sitemap-pages.xml`, `${SITE}/sitemap-dealers.xml`, ...Array.from({ length: parts }, (_, i) => `${SITE}/sitemap-cars-${i + 1}.xml`)];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${maps.map(u => `  <sitemap><loc>${u}</loc><lastmod>${today}</lastmod></sitemap>`).join("\n")}

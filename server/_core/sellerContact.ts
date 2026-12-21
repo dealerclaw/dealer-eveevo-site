@@ -11,6 +11,15 @@ export function cleanPhone(v: unknown): string | null {
   const s = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
   const d = digitsOf(s);
   if (d.length < 10 || d.length > 13) return null;
+  // Bare digits ("07714690814") get the usual UK spacing.
+  if (/^0\d{10}$/.test(s)) {
+    const sp = (...n: number[]) => { let i = 0; return n.map((k) => s.slice(i, (i += k))).join(" "); };
+    if (/^07/.test(s)) return sp(5, 6);                 // mobile 07714 690814
+    if (/^02/.test(s)) return sp(3, 4, 4);              // 020 8022 5372
+    if (/^0[389]/.test(s)) return sp(4, 3, 4);          // 0330 012 3211
+    if (/^011\d|^01\d1/.test(s)) return sp(4, 3, 4);   // 0116 496 0000, 0161 ...
+    return sp(5, 6);                                    // 01733 309782
+  }
   return s.slice(0, 30);
 }
 
