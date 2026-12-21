@@ -8,6 +8,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import uploadImageRouter from "../uploadImage";
+import { registerChatgptPages } from "./chatgptPages";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -177,6 +178,8 @@ async function startServer() {
       createContext,
     })
   );
+  // EVEEVO in ChatGPT: support, privacy, terms and demo pages (server-rendered)
+  registerChatgptPages(app);
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
