@@ -20,6 +20,8 @@ import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db as firestore } from "../client/src/lib/firebase";
 import { getDb } from "./db";
 import { cars } from "../drizzle/schema";
+import { parseAddress } from "./_core/carLocation";
+import { lookupPostcodes } from "./postcodeGeo";
 
 const LISTED = ["Live", "DealerClaw"];
 const PAGE = 500;
@@ -49,6 +51,7 @@ export function toSiteCar(id: string, d: Record<string, any>) {
   const electric = fuel === "Electric";
   const fastMins = int(d.Fastcharge_ChargeTime);
   const accel = num(d.Performance_Acceleration);
+  const where = parseAddress(d.address);
   return {
     firebaseId: id,
     make: tidyMake(d.make ?? d.Vehicle_Make) || "Unknown",
@@ -78,6 +81,10 @@ export function toSiteCar(id: string, d: Record<string, any>) {
     dealerClawCarId: Number.isInteger(d.dealerClawCarId) ? d.dealerClawCarId : null,
     dealerClawDealerId: Number.isInteger(d.dealerClawDealerId) ? d.dealerClawDealerId : null,
     rebeccaReview: typeof d.rebeccaReview === "string" ? d.rebeccaReview : null,
+    postcode: where.postcode,
+    town: where.town,
+    latitude: null as string | null,
+    longitude: null as string | null,
   };
 }
 
@@ -117,6 +124,17 @@ async function runSync(): Promise<SyncResult> {
     }
   }
 
+  // Dealer coordinates from the postcode (cached; a failure leaves them null, never fails the sync).
+  try {
+    const geo = await lookupPostcodes(db, rows.map((r) => r.postcode).filter((p): p is string => !!p));
+    for (const r of rows) {
+      const ll = r.postcode ? geo.get(r.postcode) : null;
+      if (ll) { r.latitude = ll.lat.toFixed(7); r.longitude = ll.lng.toFixed(7); }
+    }
+  } catch (err) {
+    console.error("[AppCarSync] postcode lookup failed:", (err as Error)?.message?.slice(0, 300));
+  }
+
   let upserted = 0, errors = 0;
   for (let i = 0; i < rows.length; i += 200) {
     const chunk = rows.slice(i, i + 200);
@@ -133,6 +151,10 @@ async function runSync(): Promise<SyncResult> {
           isFeatured: sqlValues("isFeatured"),
           dealerClawCarId: sqlValues("dealerClawCarId"), dealerClawDealerId: sqlValues("dealerClawDealerId"),
           rebeccaReview: sqlValues("rebeccaReview"),
+          // Keep a car's coordinates when this sync couldn't look them up but its postcode hasn't
+          // changed. Set before postcode: MySQL applies these assignments left to right.
+          latitude: keepCoord("latitude"), longitude: keepCoord("longitude"),
+          postcode: sqlValues("postcode"), town: sqlValues("town"),
         } as any,
       });
       upserted += chunk.length;
@@ -157,6 +179,11 @@ async function runSync(): Promise<SyncResult> {
   const result = { listed: rows.length, upserted, unlisted, errors };
   console.log("[AppCarSync] done", result);
   return result;
+}
+
+// latitude = IF(new is null and postcode unchanged, old, new)
+function keepCoord(col: "latitude" | "longitude") {
+  return sql.raw(`IF(VALUES(\`${col}\`) IS NULL AND \`postcode\` <=> VALUES(\`postcode\`), \`${col}\`, VALUES(\`${col}\`))`);
 }
 
 // MySQL: ON DUPLICATE KEY UPDATE col = VALUES(col)

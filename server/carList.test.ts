@@ -110,3 +110,33 @@ describe("carListOrder", () => {
     expect(order("range-high")).toBe("COALESCE(`cars`.`realRange`, `cars`.`range`) IS NULL, COALESCE(`cars`.`realRange`, `cars`.`range`) DESC, `cars`.`id` desc");
   });
 });
+
+describe("near a point", () => {
+  it("no near filter: no location conditions, sorts unchanged", () => {
+    expect(where({ make: "Tesla" }).sql).not.toContain("latitude");
+    expect(order("nearest")).toBe(order("newest"));
+  });
+
+  it("bounding box on latitude/longitude plus exact haversine radius", () => {
+    const { sql, params } = where({ nearLat: 51.6633, nearLng: -3.8049, radiusMiles: 25 });
+    expect(sql).toContain("`cars`.`latitude` BETWEEN ? AND ?");
+    expect(sql).toContain("`cars`.`longitude` BETWEEN ? AND ?");
+    expect(sql).toMatch(/ASIN\(SQRT\(.*\) <= \?/);
+    expect(params).toEqual(expect.arrayContaining([(51.6633 - 25 / 69).toFixed(7), (51.6633 + 25 / 69).toFixed(7), 25]));
+  });
+
+  it("radius defaults to 50 and is capped at 300", () => {
+    expect(where({ nearLat: 52, nearLng: -1 }).params).toContain(50);
+    expect(where({ nearLat: 52, nearLng: -1, radiusMiles: 1000 }).params).toContain(300);
+  });
+
+  it("needs both coordinates", () => {
+    expect(where({ nearLat: 52 }).sql).not.toContain("latitude");
+  });
+
+  it("nearest sorts by distance when a point is given", () => {
+    const sql = qb.select({ id: cars.id }).from(cars)
+      .orderBy(...carListOrder("nearest", { nearLat: 52, nearLng: -1 })).toSQL().sql.split(" order by ")[1];
+    expect(sql).toMatch(/^\(7917\.6 \* ASIN\(.*\) ASC, `cars`.`id` desc$/);
+  });
+});
