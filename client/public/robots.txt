@@ -16,3 +16,5 @@ Allow: /
 Disallow: /api/
 Disallow: /admin/
 Disallow: /dealer/
+
+Sitemap: https://www.eveevo.co.uk/sitemap.xml

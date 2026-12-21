@@ -112,4 +112,7 @@ function AppWithTRPC() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(<AppWithTRPC />);
+const rootEl = document.getElementById("root")!;
+// Car pages arrive with server-rendered content for search engines; the app replaces it.
+rootEl.replaceChildren();
+createRoot(rootEl).render(<AppWithTRPC />);
