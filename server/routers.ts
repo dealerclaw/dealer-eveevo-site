@@ -152,6 +152,10 @@ export const appRouter = router({
         search: z.string().max(100).optional(),
         drivetrainTypes: z.array(z.enum(db.DRIVETRAIN_TYPES)).max(4).optional(),
         reviewedOnly: z.boolean().optional(),
+        /** Near a point (e.g. a buyer's postcode, geocoded): dealer within radiusMiles. */
+        nearLat: z.number().min(-90).max(90).optional(),
+        nearLng: z.number().min(-180).max(180).optional(),
+        radiusMiles: z.number().positive().max(db.NEAR_MAX_MILES).default(db.NEAR_DEFAULT_MILES),
         sort: z.enum(db.CAR_SORTS).optional(),
         /** Count every matching car (one extra query); otherwise total is this page's length. */
         withTotal: z.boolean().optional(),

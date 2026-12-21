@@ -1,4 +1,4 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, json } from "drizzle-orm/mysql-core";
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, decimal, boolean, json, index } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -138,8 +138,27 @@ export const cars = mysqlTable("cars", {
   dealerClawCarId: int("dealerClawCarId"),        // DealerClaw car ID for sync deduplication
   dealerClawDealerId: int("dealerClawDealerId"),  // DealerClaw dealer ID
   rebeccaReview: text("rebeccaReview"),           // Rebecca AI review JSON blob
+
+  // Dealer location (from the app's `address`; coordinates from postcodes.io via postcodeGeo)
+  postcode: varchar("postcode", { length: 10 }),
+  town: varchar("town", { length: 100 }),
+  latitude: decimal("latitude", { precision: 10, scale: 7 }),
+  longitude: decimal("longitude", { precision: 10, scale: 7 }),
   
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, (t) => [
+  index("cars_latitude_idx").on(t.latitude),
+]);
+
+/**
+ * UK postcode -> coordinates cache (postcodes.io). Null coordinates mean
+ * postcodes.io didn't know the postcode; those are re-asked after 30 days.
+ */
+export const postcodeGeo = mysqlTable("postcodeGeo", {
+  postcode: varchar("postcode", { length: 10 }).primaryKey(), // normalised, e.g. "SA10 6RF"
+  latitude: decimal("latitude", { precision: 10, scale: 7 }),
+  longitude: decimal("longitude", { precision: 10, scale: 7 }),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 

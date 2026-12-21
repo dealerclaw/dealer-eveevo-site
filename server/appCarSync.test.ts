@@ -26,3 +26,13 @@ describe("app car mapping", () => {
     expect(tidyMake("Volkswagen")).toBe("Volkswagen");
   });
 });
+
+describe("app car location", () => {
+  it("postcode and town from the dealer address; coordinates filled in later", () => {
+    const r = toSiteCar("x", { make: "Kia", model: "EV6", address: "Siding Terrace Skewen, Neath, Wales, SA10 6RF" });
+    expect(r).toMatchObject({ postcode: "SA10 6RF", town: "Neath", latitude: null, longitude: null });
+  });
+  it("no address: no location", () => {
+    expect(toSiteCar("y", { make: "Kia", model: "EV6" })).toMatchObject({ postcode: null, town: null });
+  });
+});

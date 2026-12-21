@@ -246,6 +246,13 @@
       "when": 1775510419811,
       "tag": "0034_bored_iron_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "5",
+      "when": 1797862894164,
+      "tag": "0035_wet_wendell_vaughn",
+      "breakpoints": true
     }
   ]
 }

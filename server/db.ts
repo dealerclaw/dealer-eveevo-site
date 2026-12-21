@@ -200,7 +200,7 @@ export async function getUserById(id: number) {
 }
 
 // Car queries
-export const CAR_SORTS = ["newest", "price-low", "price-high", "mileage-low", "range-high"] as const;
+export const CAR_SORTS = ["newest", "price-low", "price-high", "mileage-low", "range-high", "nearest"] as const;
 export type CarSort = (typeof CAR_SORTS)[number];
 export const DRIVETRAIN_TYPES = ["BEV", "PHEV", "HEV", "MHEV"] as const;
 
@@ -227,10 +227,33 @@ export type CarListFilters = {
   drivetrainTypes?: string[];
   /** Only cars with a Rebecca review. */
   reviewedOnly?: boolean;
+  /** Near a point: only cars whose dealer is within radiusMiles (default 50, max 300). */
+  nearLat?: number;
+  nearLng?: number;
+  radiusMiles?: number;
   sort?: CarSort;
   limit?: number;
   offset?: number;
 };
+
+export const NEAR_DEFAULT_MILES = 50;
+export const NEAR_MAX_MILES = 300;
+
+type Near = { lat: number; lng: number; radius: number };
+
+/** The near-a-point search in the filters, if both coordinates are given and sane. */
+export function nearOf(filters?: CarListFilters): Near | null {
+  const lat = filters?.nearLat, lng = filters?.nearLng;
+  if (typeof lat !== "number" || typeof lng !== "number" || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  const r = Number.isFinite(filters?.radiusMiles) && filters!.radiusMiles! > 0 ? filters!.radiusMiles! : NEAR_DEFAULT_MILES;
+  return { lat, lng, radius: Math.min(r, NEAR_MAX_MILES) };
+}
+
+/** Haversine miles from the point to the car's dealer, in SQL. */
+export function carDistanceSql(near: Near): SQL<number> {
+  return sql<number>`(7917.6 * ASIN(SQRT(POW(SIN(RADIANS(${cars.latitude} - ${near.lat}) / 2), 2) + COS(RADIANS(${near.lat})) * COS(RADIANS(${cars.latitude})) * POW(SIN(RADIANS(${cars.longitude} - ${near.lng}) / 2), 2))))`;
+}
 
 /** LIKE pattern for user text, with LIKE's own wildcards escaped. */
 export function likeText(term: string) {
@@ -326,13 +349,26 @@ export function carListConditions(filters?: CarListFilters): SQL[] {
   if (filters?.reviewedOnly) {
     conditions.push(sql`${cars.rebeccaReview} IS NOT NULL AND ${cars.rebeccaReview} <> ''`);
   }
+  const near = nearOf(filters);
+  if (near) {
+    // Bounding box first (uses the latitude index; excludes cars with no coordinates), then exact distance.
+    const dLat = near.radius / 69.0;
+    const dLng = near.radius / (69.0 * Math.max(0.01, Math.cos((near.lat * Math.PI) / 180)));
+    conditions.push(sql`${cars.latitude} BETWEEN ${(near.lat - dLat).toFixed(7)} AND ${(near.lat + dLat).toFixed(7)}`);
+    conditions.push(sql`${cars.longitude} BETWEEN ${(near.lng - dLng).toFixed(7)} AND ${(near.lng + dLng).toFixed(7)}`);
+    conditions.push(sql`${carDistanceSql(near)} <= ${near.radius}`);
+  }
   return conditions;
 }
 
 /** ORDER BY for a sort; cars missing the sorted figure go last; id breaks ties so pages don't overlap. */
-export function carListOrder(sort?: CarSort): SQL[] {
+export function carListOrder(sort?: CarSort, filters?: CarListFilters): SQL[] {
   const rangeOf = sql`COALESCE(${cars.realRange}, ${cars.range})`;
+  const near = nearOf(filters);
   switch (sort) {
+    case "nearest":
+      if (near) return [sql`${carDistanceSql(near)} ASC`, desc(cars.id)];
+      return [desc(cars.createdAt), desc(cars.id)]; // no point given: newest
     case "price-low": return [sql`${cars.price} IS NULL`, asc(cars.price), desc(cars.id)];
     case "price-high": return [sql`${cars.price} IS NULL`, desc(cars.price), desc(cars.id)];
     case "mileage-low": return [sql`${cars.mileage} IS NULL`, asc(cars.mileage), desc(cars.id)];
@@ -370,6 +406,7 @@ export async function getCars(filters?: CarListFilters) {
   const db = await getDb();
   if (!db) return [];
   const conditions = carListConditions(filters);
+  const near = nearOf(filters);
 
   const result = await db
     .select({
@@ -416,6 +453,12 @@ export async function getCars(filters?: CarListFilters) {
       evdbVehicleId: cars.evdbVehicleId,
       dealerClawCarId: cars.dealerClawCarId,
       rebeccaReview: cars.rebeccaReview,
+      // Dealer location
+      postcode: cars.postcode,
+      town: cars.town,
+      latitude: cars.latitude,
+      longitude: cars.longitude,
+      distanceMiles: near ? sql<string | null>`ROUND(${carDistanceSql(near)}, 1)` : sql<null>`NULL`,
       // Dealer fields
       dealerName: dealers.name,
       dealerEmail: dealers.email,
@@ -428,11 +471,17 @@ export async function getCars(filters?: CarListFilters) {
     .leftJoin(dealers, eq(cars.dealerId, dealers.id))
     .leftJoin(evVehicles, eq(cars.evdbVehicleId, evVehicles.id))
     .where(and(...conditions))
-    .orderBy(...carListOrder(filters?.sort))
+    .orderBy(...carListOrder(filters?.sort, filters))
     .limit(filters?.limit ?? 50)
     .offset(filters?.offset ?? 0);
 
-  return result;
+  // Coordinates as numbers; distanceMiles only when searching near a point.
+  return result.map(({ distanceMiles, ...r }) => ({
+    ...r,
+    latitude: r.latitude === null ? null : Number(r.latitude),
+    longitude: r.longitude === null ? null : Number(r.longitude),
+    ...(near ? { distanceMiles: distanceMiles === null ? null : Number(distanceMiles) } : {}),
+  }));
 }
 
 export async function getCarById(id: number) {
