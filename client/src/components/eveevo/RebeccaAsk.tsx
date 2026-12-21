@@ -6,6 +6,8 @@ import { Search } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { planSearch } from "@/lib/rebeccaSearch";
 import { CardMonthly } from "./AppUI";
+import { MicButton } from "./MicButton";
+import { useDictation } from "@/hooks/useDictation";
 
 export const EXAMPLES = [
   "Family SUV under £30k with 250 miles range",
@@ -27,10 +29,10 @@ export function RebeccaAsk({ autoFocus = false, examples = EXAMPLES }: { autoFoc
   const ask = trpc.rebecca.searchPlan.useMutation();
   useEffect(() => { const t = setInterval(() => setEx((i) => (i + 1) % EXAMPLES_.length), 3200); return () => clearInterval(t); }, []);
   const plan = q.trim() && !ask.isPending && !result ? planSearch(q) : null;
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = (q || EXAMPLES_[ex]).trim();
-    if (!q) setQ(text);
+  const run = async (raw: string) => {
+    const text = raw.trim();
+    if (!text || ask.isPending) return;
+    setQ(text);
     setResult(null);
     try {
       const r = await ask.mutateAsync({ query: text });
@@ -38,6 +40,8 @@ export function RebeccaAsk({ autoFocus = false, examples = EXAMPLES }: { autoFoc
     } catch { /* fall back below */ }
     navigate(planSearch(text).href); // AI unavailable: use the quick search
   };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); void run(q || EXAMPLES_[ex]); };
+  const dictation = useDictation({ onTranscript: (t) => { setQ(t); setResult(null); }, onDone: (t) => { void run(t); } });
   const gbp = (v: unknown) => (v == null || v === "" ? "" : `£${Number(v).toLocaleString("en-GB", { maximumFractionDigits: 0 })}`);
   return (
     <form onSubmit={submit} className="w-full max-w-xl">
@@ -45,15 +49,18 @@ export function RebeccaAsk({ autoFocus = false, examples = EXAMPLES }: { autoFoc
         <img src="/app/rebecca-avatar.webp" alt="Rebecca" className="ml-1 h-11 w-11 shrink-0 rounded-full bg-[#4fc0b4] object-cover ring-2 ring-[#4fc0b4]/40" />
         <input
           value={q} onChange={(e) => { setQ(e.target.value); setResult(null); }} aria-label="Tell Rebecca what car you need" autoFocus={autoFocus}
-          placeholder={EXAMPLES_[ex]}
+          placeholder={dictation.listening ? "Listening…" : EXAMPLES_[ex]}
           className="min-w-0 flex-1 bg-transparent px-1 py-2 text-[#12130e] outline-none placeholder:text-[#9a9a96]"
         />
+        <MicButton dictation={dictation} disabled={ask.isPending} className="h-11 w-11" />
         <button type="submit" disabled={ask.isPending} className="shrink-0 rounded-xl bg-gradient-to-r from-[#9bcb90] to-[#5c927a] px-4 py-3 font-semibold text-white shadow-md transition-transform hover:scale-[1.03] disabled:opacity-70 md:px-5">
           <span className="hidden sm:inline">{ask.isPending ? "Thinking…" : "Ask Rebecca"}</span><Search className="h-5 w-5 sm:hidden" />
         </button>
       </div>
       <div className="mt-2 min-h-7 text-sm text-white/75">
-        {plan && <span>Rebecca will look for: {plan.summary.map((t) => <span key={t} className="ml-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[#c3e6b9]">{t}</span>)}</span>}
+        {dictation.error && <span className="text-[#ffb4a8]">{dictation.error}</span>}
+        {dictation.listening && <span className="inline-flex items-center gap-2 font-medium text-[#ffb4a8]"><span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />Listening…</span>}
+        {plan && !dictation.listening && !dictation.error && <span>Rebecca will look for: {plan.summary.map((t) => <span key={t} className="ml-1 inline-block rounded-full bg-white/10 px-2 py-0.5 text-[#c3e6b9]">{t}</span>)}</span>}
         {ask.isPending && (
           <span className="inline-flex items-center gap-2 text-[#c3e6b9]">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#9bcb90]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }} />)}</span>
