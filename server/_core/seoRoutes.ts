@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./sellerContact";
 import { dealerDirectoryHtml, dealerPageHtml, MAX_DEALER_CARS } from "./seoDealerPages";
+import { guideIndexHtml, liveGuides, renderGuide } from "./seoGuides";
+import { MIN_GUIDE_CARS } from "./guideDefs";
 import { dealerPath, sellerIdFromKey } from "../../shared/dealerLink";
 import { carUrlset, injectCar, isPublicCar, SITE, sitemapIndex, SITEMAP_CHUNK, STATIC_PAGES, urlset, type SeoCar } from "./seoCarPages";
 
@@ -180,6 +182,45 @@ export function registerSeoRoutes(app: Express) {
       res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(urlset(entries));
     } catch (err) {
       console.error("[SEO] dealer sitemap:", err);
+      res.status(500).end();
+    }
+  });
+
+  // Car buying guides: one page per common search, answered from the cars for sale.
+  app.get("/guides", async (_req, res, next) => {
+    try {
+      const d = await db();
+      if (!d) return next();
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" }).end(guideIndexHtml(await liveGuides(d)));
+    } catch (err) {
+      console.error("[SEO] guide index:", err);
+      next();
+    }
+  });
+  app.get("/guides/:slug", async (req, res, next) => {
+    try {
+      const d = await db();
+      if (!d) return next();
+      const page = await renderGuide(d, String(req.params.slug));
+      if (!page) return next();
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" });
+      // Too few cars to be useful: still shown, but kept out of search engines until stock arrives.
+      if (page.n < MIN_GUIDE_CARS) res.set("X-Robots-Tag", "noindex");
+      res.end(page.html);
+    } catch (err) {
+      console.error("[SEO] guide:", err);
+      next();
+    }
+  });
+  app.get("/sitemap-guides.xml", async (_req, res) => {
+    try {
+      const d = await db();
+      if (!d) return res.status(503).end();
+      const today = new Date().toISOString().slice(0, 10);
+      const entries = [{ loc: `${SITE}/guides`, lastmod: today }, ...(await liveGuides(d)).map((x) => ({ loc: `${SITE}/guides/${x.slug}`, lastmod: today }))];
+      res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(urlset(entries));
+    } catch (err) {
+      console.error("[SEO] guide sitemap:", err);
       res.status(500).end();
     }
   });

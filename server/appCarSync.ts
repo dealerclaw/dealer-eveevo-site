@@ -43,7 +43,7 @@ const https = (v: unknown) => (Array.isArray(v) ? v : []).filter((u) => typeof u
 export function tidyMake(v: unknown): string {
   const s = str(v, 100) ?? "";
   if (s.length <= 3 || s !== s.toUpperCase()) return s;
-  return s.toLowerCase().replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase());
+  return s.toLowerCase().replace(/(^|[\s-])[a-z]/g, (c) => c.toUpperCase()).replace(/\bAmg\b/g, "AMG");
 }
 
 /** Maps one app car (Firestore carAds document) to this site's `cars` row. */
