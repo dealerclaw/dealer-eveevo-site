@@ -31,8 +31,8 @@ export const API_CONFIG = {
   
   // External Links
   links: {
-    privacy: 'https://eveevo.uk/privacy/',
-    idd: 'https://eveevo.uk/idd/',
+    privacy: 'https://www.eveevo.co.uk/privacy',
+    idd: 'https://www.eveevo.co.uk/idd',
     evolutionFundingPrivacy: 'https://www.evolutionfunding.com/public/privacy-notice/',
     evolutionFundingIDD: 'https://www.evolutionfunding.com/public/initial-disclosure-document/',
     europcar: 'https://www.europcar.co.uk/en-gb/p/europcar-partner/eveevo',

@@ -304,8 +304,8 @@ export default function CarDetail() {
                 })()}
 
                 <p className="text-center text-sm text-[#30302e]">
-                  The <a href="https://eveevo.uk/privacy/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Privacy Statement</a> and{" "}
-                  <a href="https://eveevo.uk/idd/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Initial Disclosures Documents</a>
+                  The <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Privacy Statement</a> and{" "}
+                  <a href="/idd" target="_blank" rel="noopener noreferrer" className="font-semibold underline">EVEEVO Initial Disclosures Documents</a>
                 </p>
                 <RepresentativeExample />
               </div>

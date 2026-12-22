@@ -35,8 +35,8 @@ export default function Footer() {
         <div className="mt-10 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/45 md:flex-row md:items-center md:justify-between">
           <p>© {new Date().getFullYear()} EVEEVO. All rights reserved.</p>
           <p className="flex gap-4">
-            <a href="https://eveevo.uk/privacy/" target="_blank" rel="noopener noreferrer" className="hover:text-white">Privacy</a>
-            <a href="https://eveevo.uk/idd/" target="_blank" rel="noopener noreferrer" className="hover:text-white">Initial Disclosure</a>
+            <a href="/privacy" className="hover:text-white">Privacy</a>
+            <a href="/idd" className="hover:text-white">Initial Disclosure</a>
           </p>
         </div>
       </div>
