@@ -9,6 +9,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import uploadImageRouter from "../uploadImage";
 import { registerChatgptPages } from "./chatgptPages";
+import { registerLegalPages } from "./legalPages";
 import { registerSeoRoutes } from "./seoRoutes";
 import { registerAssistantRoutes } from "./assistantName";
 import { registerIndexNowRoutes } from "./indexNow";
@@ -119,6 +120,7 @@ async function startServer() {
   );
   // EVEEVO in ChatGPT: support, privacy, terms and demo pages (server-rendered)
   registerChatgptPages(app);
+  registerLegalPages(app);
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
