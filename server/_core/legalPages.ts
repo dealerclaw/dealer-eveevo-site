@@ -12,13 +12,13 @@ import { IDD_HTML, PRIVACY_HTML } from "./legalText";
 const SITE = "https://www.eveevo.co.uk";
 const PHONE = "0208 242 4727";
 const EMAIL = "hello@eveevo.co.uk";
-const ADDRESS = "29-31 Castle Street, High Wycombe, Buckinghamshire, HP13 6RU";
+const ADDRESS = "The Threshing Barn, Manor Farm Barns, Coates Lane, High Wycombe, Buckinghamshire, United Kingdom, HP13 5UX";
 
 // Word for word from the app (Info Centre → Regulatory Statement).
 export const REGULATORY_STATEMENT = [
   "Eveevo One Limited is an appointed representative of Financial Compliance Limited who are authorised and regulated by the Financial Conduct Authority. (FRN No : 772721).",
   "Finance is subject to status and income, Applicants must be 18 or over. Terms and Conditions apply. We act as a credit broker, not as a lender, introducing you to a number of lenders means we receive a commission. Lenders pay commission at different rates either as a fixed fee or as a fixed percentage of the amount you borrow. The commission that we receive does not affect the amount that you pay to the lender under the credit agreement.",
-  "Registered office : 29-31 Castle Street, High Wycombe, England, HP13 6RU",
+  "Registered office : The Threshing Barn, Manor Farm Barns, Coates Lane, High Wycombe, Buckinghamshire, United Kingdom, HP13 5UX",
 ];
 
 // The complaints procedure is the "If you have a complaint" part of the IDD.

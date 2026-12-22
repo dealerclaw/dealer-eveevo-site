@@ -43,7 +43,7 @@ export default function Footer() {
             <a href="/idd" className="hover:text-white">Initial Disclosure</a>
           </p>
         </div>
-        <p className="mt-4 text-[11px] leading-relaxed text-white/40">Eveevo One Limited is an appointed representative of Financial Compliance Limited who are authorised and regulated by the Financial Conduct Authority. (FRN No : 772721). Finance is subject to status and income, Applicants must be 18 or over. Terms and Conditions apply. We act as a credit broker, not as a lender, introducing you to a number of lenders means we receive a commission. Lenders pay commission at different rates either as a fixed fee or as a fixed percentage of the amount you borrow. The commission that we receive does not affect the amount that you pay to the lender under the credit agreement. Registered office : 29-31 Castle Street, High Wycombe, England, HP13 6RU</p>
+        <p className="mt-4 text-[11px] leading-relaxed text-white/40">Eveevo One Limited is an appointed representative of Financial Compliance Limited who are authorised and regulated by the Financial Conduct Authority. (FRN No : 772721). Finance is subject to status and income, Applicants must be 18 or over. Terms and Conditions apply. We act as a credit broker, not as a lender, introducing you to a number of lenders means we receive a commission. Lenders pay commission at different rates either as a fixed fee or as a fixed percentage of the amount you borrow. The commission that we receive does not affect the amount that you pay to the lender under the credit agreement. Registered office : The Threshing Barn, Manor Farm Barns, Coates Lane, High Wycombe, Buckinghamshire, United Kingdom, HP13 5UX</p>
       </div>
     </footer>
   );
