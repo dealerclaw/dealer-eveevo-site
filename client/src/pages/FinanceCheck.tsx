@@ -222,6 +222,7 @@ export default function FinanceCheck() {
     <div className="container max-w-4xl py-8">
       <h1 className="text-3xl font-bold text-[#12130e]">Get car finance pre-approval in minutes</h1>
       <p className="mt-1 mb-6 text-muted-foreground">Do it once: then every car shows your monthly price, and you apply with one click.</p>
+      <FinanceJourneyBox />
       {/* Progress indicator */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-2">
@@ -594,8 +595,8 @@ export default function FinanceCheck() {
               <ul className="list-disc list-inside space-y-2 text-sm text-muted-foreground">
                 <li>All information provided is accurate and complete</li>
                 <li>You can afford the monthly payments</li>
-                <li>You understand this is a credit check that may affect your credit score</li>
-                <li>You authorize us to share your information with our finance partners</li>
+                <li>You understand this is a soft search, which only you can see and which doesn&apos;t affect your credit score</li>
+                <li>You authorise us to share your information with Evolution Funding Ltd (My Car Credit) for this search</li>
               </ul>
             </div>
             
@@ -745,6 +746,39 @@ export default function FinanceCheck() {
           </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+// The app's finance box ("Know what you can borrow. Then shop."): who arranges the
+// finance, the five steps of the finance journey, and the broker disclosure links.
+const JOURNEY_STEPS = ["Get your budget", "Your rate & what you can borrow", "Shop cars you can afford", "Apply in one tap", "Finish your application"];
+
+function FinanceJourneyBox() {
+  return (
+    <div className="mb-8 overflow-hidden rounded-2xl bg-[#12130e] bg-[radial-gradient(ellipse_at_90%_-20%,#3C583D,transparent_65%)] p-6 text-white md:p-8">
+      <h2 className="text-2xl font-semibold leading-tight md:text-3xl">
+        Know what you can borrow. <span className="text-[#9bcb90]">Then shop.</span>
+      </h2>
+      <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/70 md:text-base">
+        Get your budget with a soft search, see your own rate, shop only cars you can afford, and apply in one tap.
+        Your finance is arranged by My Car Credit, part of Evolution Funding.
+      </p>
+      <p className="mt-6 text-xs font-semibold tracking-wider text-[#C3E6B9]">YOUR FINANCE IN 5 STEPS</p>
+      <ol className="mt-3 grid gap-2 md:grid-cols-5">
+        {JOURNEY_STEPS.map((t, i) => (
+          <li key={t} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm md:flex-col md:items-start md:gap-2 ${i === 0 ? "bg-[#9bcb90] font-semibold text-[#12130e]" : "bg-white/5 text-white/80"}`}>
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${i === 0 ? "bg-[#12130e] text-[#9bcb90]" : "border border-white/25"}`}>{i + 1}</span>
+            <span className="leading-snug">{t}{i === 0 && <span className="block text-[11px] font-medium opacity-80">You're here</span>}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-5 text-xs leading-relaxed text-white/55">
+        EVEEVO is a credit broker, not a lender. Finance is subject to status; applicants must be 18 or over.{" "}
+        <a href="/idd" className="underline hover:text-white">Initial Disclosure Document</a> ·{" "}
+        <a href="/privacy" className="underline hover:text-white">Privacy notice</a> ·{" "}
+        <a href="https://www.evolutionfunding.com/public/privacy-notice/" target="_blank" rel="noopener noreferrer" className="underline hover:text-white">Evolution Funding privacy notice</a>
+      </p>
     </div>
   );
 }
