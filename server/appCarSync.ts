@@ -24,6 +24,7 @@ import { parseAddress } from "./_core/carLocation";
 import { lookupPostcodes } from "./postcodeGeo";
 import { cleanPhone, cleanWebsite, cleanWhatsapp } from "./_core/sellerContact";
 import { validSellerId } from "../shared/dealerLink";
+import { carUrl, changedCars, submitToIndexNow, submitMainPagesDaily } from "./_core/indexNow";
 
 const LISTED = ["Live", "DealerClaw"];
 const PAGE = 500;
@@ -145,6 +146,16 @@ async function runSync(): Promise<SyncResult> {
     console.error("[AppCarSync] postcode lookup failed:", (err as Error)?.message?.slice(0, 300));
   }
 
+  // What the site had before this run, so only real changes are sent to IndexNow afterwards.
+  const before = new Map<string, { price: unknown; mileage: unknown; isAvailable: unknown }>();
+  try {
+    const prev = await db.select({ fb: cars.firebaseId, price: cars.price, mileage: cars.mileage, isAvailable: cars.isAvailable })
+      .from(cars).where(isNotNull(cars.firebaseId));
+    for (const p of prev) if (p.fb) before.set(p.fb, p);
+  } catch (err) {
+    console.error("[AppCarSync] could not read current cars:", (err as Error)?.message?.slice(0, 300));
+  }
+
   let upserted = 0, errors = 0;
   for (let i = 0; i < rows.length; i += 200) {
     const chunk = rows.slice(i, i + 200);
@@ -187,11 +198,27 @@ async function runSync(): Promise<SyncResult> {
       await db.update(cars).set({ isAvailable: false }).where(inArray(cars.id, gone.slice(i, i + PAGE)));
     }
     unlisted = gone.length;
+    await tellSearchEngines(db, before.size ? changedCars(before, rows) : [], gone);
   }
 
   const result = { listed: rows.length, upserted, unlisted, errors };
   console.log("[AppCarSync] done", result);
   return result;
+}
+
+/** New, changed and sold cars go to IndexNow (Bing). Skipped on an empty site, where the sitemap does the job. */
+async function tellSearchEngines(db: NonNullable<Awaited<ReturnType<typeof getDb>>>, changedFb: string[], goneIds: number[]) {
+  try {
+    const ids = [...goneIds];
+    for (let i = 0; i < changedFb.length; i += PAGE) {
+      const found = await db.select({ id: cars.id }).from(cars).where(inArray(cars.firebaseId, changedFb.slice(i, i + PAGE)));
+      ids.push(...found.map((f) => f.id));
+    }
+    await submitToIndexNow(ids.map(carUrl), `car sync (${changedFb.length} new or changed, ${goneIds.length} sold)`);
+  } catch (err) {
+    console.error("[AppCarSync] IndexNow:", (err as Error)?.message?.slice(0, 300));
+  }
+  await submitMainPagesDaily();
 }
 
 // latitude = IF(new is null and postcode unchanged, old, new)

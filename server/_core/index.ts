@@ -11,6 +11,7 @@ import uploadImageRouter from "../uploadImage";
 import { registerChatgptPages } from "./chatgptPages";
 import { registerSeoRoutes } from "./seoRoutes";
 import { registerAssistantRoutes } from "./assistantName";
+import { registerIndexNowRoutes } from "./indexNow";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -106,6 +107,7 @@ async function startServer() {
   // plus sitemaps. Registered before serveStatic/setupVite so it intercepts /cars/:id.
   registerSeoRoutes(app);
   registerAssistantRoutes(app);
+  registerIndexNowRoutes(app);
 
   // tRPC API
   app.use(
