@@ -91,8 +91,16 @@ export async function submitMainPagesDaily(): Promise<void> {
     if (!db) return;
     const { liveGuides } = await import("./seoGuides");
     const guides = await liveGuides(db);
-    const urls = [...STATIC_PAGES.map((p) => `${SITE}${p}`), ...guides.map((g) => `${SITE}/guides/${g.slug}`)];
-    if (await submitToIndexNow(urls, "main pages and guides")) await setSiteSetting(PAGES_SETTING, String(Date.now()));
+    // Make & model landing pages (/used-cars/...) follow stock, so send them daily too.
+    const { buildFacets, modelSitemapUrls } = await import("./seoModelPages");
+    const { cars } = await import("../../drizzle/schema");
+    const { and, eq, isNotNull, ne, count } = await import("drizzle-orm");
+    const facetRows = await db.select({ make: cars.make, model: cars.model, n: count() }).from(cars)
+      .where(and(eq(cars.isAvailable, true), eq(cars.marketplace, "consumer"), isNotNull(cars.make), ne(cars.make, "")))
+      .groupBy(cars.make, cars.model);
+    const modelUrls = modelSitemapUrls(buildFacets(facetRows));
+    const urls = [...STATIC_PAGES.map((p) => `${SITE}${p}`), ...guides.map((g) => `${SITE}/guides/${g.slug}`), ...modelUrls];
+    if (await submitToIndexNow(urls, "main pages, guides and models")) await setSiteSetting(PAGES_SETTING, String(Date.now()));
   } catch (err) {
     console.error("[IndexNow] main pages:", (err as Error)?.message?.slice(0, 200));
   }

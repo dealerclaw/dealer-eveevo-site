@@ -5,6 +5,7 @@ import { guideIndexHtml, liveGuides, renderGuide } from "./seoGuides";
 import { MIN_GUIDE_CARS } from "./guideDefs";
 import { dealerPath, sellerIdFromKey } from "../../shared/dealerLink";
 import { carUrlset, injectCar, isPublicCar, SITE, sitemapIndex, SITEMAP_CHUNK, STATIC_PAGES, urlset, type SeoCar } from "./seoCarPages";
+import { buildFacets, listingPageHtml, makeIndexHtml, MAX_MODEL_CARS, MIN_MODEL_CARS, modelSitemapUrls, slugify, type MakeEntry, type ModelCar } from "./seoModelPages";
 
 async function indexHtml(): Promise<string> {
   const fs = await import("fs");
@@ -166,6 +167,85 @@ export function registerSeoRoutes(app: Express) {
       console.error("[SEO] dealer page:", err);
       next();
     }
+  });
+
+  // ── Make & model landing pages: /used-cars, /used-cars/:make, /used-cars/:make/:model ──
+  // The pages that rank for "used Tesla Model 3 for sale" and give AI a single page with
+  // live stock + a price range to quote. Make→model facets are cached for 10 minutes.
+  let facetCache: { at: number; makes: Map<string, MakeEntry> } | null = null;
+  async function facets(): Promise<Map<string, MakeEntry> | null> {
+    if (facetCache && Date.now() - facetCache.at < 10 * 60 * 1000) return facetCache.makes;
+    const d = await db();
+    if (!d) return null;
+    const { cars } = await import("../../drizzle/schema");
+    const { and, eq, isNotNull, ne, count } = await import("drizzle-orm");
+    const rows = await d.select({ make: cars.make, model: cars.model, n: count() }).from(cars)
+      .where(and(eq(cars.isAvailable, true), eq(cars.marketplace, "consumer"), isNotNull(cars.make), ne(cars.make, "")))
+      .groupBy(cars.make, cars.model);
+    const makes = buildFacets(rows);
+    facetCache = { at: Date.now(), makes };
+    return makes;
+  }
+
+  async function listCars(make: string, model: string | null): Promise<{ total: number; list: ModelCar[] } | null> {
+    const d = await db();
+    if (!d) return null;
+    const { cars } = await import("../../drizzle/schema");
+    const { and, eq, asc, count } = await import("drizzle-orm");
+    const base = [eq(cars.isAvailable, true), eq(cars.marketplace, "consumer"), eq(cars.make, make)];
+    const cond = model ? and(...base, eq(cars.model, model)) : and(...base);
+    const [{ n }] = await d.select({ n: count() }).from(cars).where(cond);
+    const list = await d.select({
+      id: cars.id, make: cars.make, model: cars.model, year: cars.year, price: cars.price, mileage: cars.mileage,
+      fuelType: cars.fuelType, transmission: cars.transmission, mainImage: cars.mainImage, town: cars.town, postcode: cars.postcode,
+    }).from(cars).where(cond).orderBy(asc(cars.price)).limit(MAX_MODEL_CARS);
+    return { total: Number(n ?? 0), list: list as ModelCar[] };
+  }
+
+  app.get("/used-cars", async (_req, res, next) => {
+    try {
+      const makes = await facets();
+      if (!makes) return next();
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" }).end(makeIndexHtml(Array.from(makes.values())));
+    } catch (err) { console.error("[SEO] used-cars index:", err); next(); }
+  });
+
+  app.get("/used-cars/:make", async (req, res, next) => {
+    try {
+      const makes = await facets();
+      if (!makes) return next();
+      const m = makes.get(slugify(String(req.params.make)));
+      if (!m) return next();
+      const data = await listCars(m.make, null);
+      if (!data) return next();
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" });
+      if (data.total < MIN_MODEL_CARS) res.set("X-Robots-Tag", "noindex");
+      res.end(listingPageHtml({ make: m.make, makeSlug: m.makeSlug, path: `/used-cars/${m.makeSlug}`, cars: data.list, total: data.total }));
+    } catch (err) { console.error("[SEO] make page:", err); next(); }
+  });
+
+  app.get("/used-cars/:make/:model", async (req, res, next) => {
+    try {
+      const makes = await facets();
+      if (!makes) return next();
+      const m = makes.get(slugify(String(req.params.make)));
+      if (!m) return next();
+      const md = m.models.get(slugify(String(req.params.model)));
+      if (!md) return next();
+      const data = await listCars(m.make, md.model);
+      if (!data) return next();
+      res.status(200).set({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" });
+      if (data.total < MIN_MODEL_CARS) res.set("X-Robots-Tag", "noindex");
+      res.end(listingPageHtml({ make: m.make, makeSlug: m.makeSlug, model: md.model, path: `/used-cars/${m.makeSlug}/${md.modelSlug}`, cars: data.list, total: data.total }));
+    } catch (err) { console.error("[SEO] model page:", err); next(); }
+  });
+
+  app.get("/sitemap-models.xml", async (_req, res) => {
+    try {
+      const makes = await facets();
+      if (!makes) return res.status(503).end();
+      res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(urlset(modelSitemapUrls(makes).map(loc => ({ loc }))));
+    } catch (err) { console.error("[SEO] model sitemap:", err); res.status(500).end(); }
   });
 
   app.get("/sitemap-dealers.xml", async (_req, res) => {

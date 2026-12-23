@@ -327,14 +327,14 @@ const isoDate = (v: Date | string | null | undefined) => {
 export function sitemapIndex(carCount: number, now = new Date()): string {
   const parts = Math.max(1, Math.ceil(carCount / SITEMAP_CHUNK));
   const today = now.toISOString().slice(0, 10);
-  const maps = [`${SITE}/sitemap-pages.xml`, `${SITE}/sitemap-guides.xml`, `${SITE}/sitemap-dealers.xml`, ...Array.from({ length: parts }, (_, i) => `${SITE}/sitemap-cars-${i + 1}.xml`)];
+  const maps = [`${SITE}/sitemap-pages.xml`, `${SITE}/sitemap-guides.xml`, `${SITE}/sitemap-dealers.xml`, `${SITE}/sitemap-models.xml`, ...Array.from({ length: parts }, (_, i) => `${SITE}/sitemap-cars-${i + 1}.xml`)];
   return `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${maps.map(u => `  <sitemap><loc>${u}</loc><lastmod>${today}</lastmod></sitemap>`).join("\n")}
 </sitemapindex>`;
 }
 
-export const STATIC_PAGES = ["/", "/cars", "/dealer-cars", "/guides", "/dealerclaw-cars", "/chatgpt/support", "/chatgpt/privacy", "/chatgpt/terms", "/chatgpt/demo", "/about", "/faq", "/terms", "/privacy", "/idd", "/complaints", "/regulatory"];
+export const STATIC_PAGES = ["/", "/cars", "/used-cars", "/dealer-cars", "/guides", "/dealerclaw-cars", "/chatgpt/support", "/chatgpt/privacy", "/chatgpt/terms", "/chatgpt/demo", "/about", "/faq", "/terms", "/privacy", "/idd", "/complaints", "/regulatory"];
 
 export function urlset(entries: Array<{ loc: string; lastmod?: string | null }>): string {
   return `<?xml version="1.0" encoding="UTF-8"?>

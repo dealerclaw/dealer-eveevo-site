@@ -194,7 +194,7 @@ export default function Home() {
           <Reveal><FinanceBanner /></Reveal>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             {[
-              { icon: Zap, t: "14,000+ cars", d: "Electric, hybrid, petrol and diesel" },
+              { icon: Zap, t: "90,000+ cars", d: "Electric, hybrid, petrol and diesel" },
               { icon: ShieldCheck, t: "Free for buyers", d: "The car stays on sale until you buy" },
               { icon: Sparkles, t: A.guideShort, d: "Honest answers about every car" },
             ].map(({ icon: Icon, t, d }, i) => (
